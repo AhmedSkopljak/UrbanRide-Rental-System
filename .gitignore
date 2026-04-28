@@ -1,0 +1,27 @@
+﻿# --- Klijent (React/Vite) ---
+node_modules/
+dist/
+dist-ssr/
+*.local
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# --- Backend (.NET/C#) ---
+[Bb]in/
+[Oo]bj/
+out/
+appsettings.Development.json
+*.user
+*.sln.dotSettings.user
+
+# --- IDE (Rider / VS Code) ---
+.idea/
+.vscode/
+*.swp
+*.DS_Store
+
+# --- Ostalo ---
+.env
