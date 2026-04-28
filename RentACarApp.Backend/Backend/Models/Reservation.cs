@@ -20,6 +20,14 @@ public class Reservation
     [Required]
     [MaxLength(20)]
     public string Status { get; set; } = "Pending";
+    
+    [Required]
+    [MaxLength(100)]
+    public string PickupLocation { get; set; }
+
+    [Required]
+    [MaxLength(100)]
+    public string ReturnLocation { get; set; }
 
     [Required]
     public int UserId { get; set; }
