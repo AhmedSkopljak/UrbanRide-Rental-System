@@ -1,5 +1,5 @@
 ﻿import React, {useState} from 'react';
-import {assets, menuLinks} from "../src/assets/assets.js";
+import {assets, menuLinks} from "../assets/assets.js";
 import {useLocation, Link, useNavigate} from "react-router-dom";
 
 function Navbar({setShowLogin}) {
