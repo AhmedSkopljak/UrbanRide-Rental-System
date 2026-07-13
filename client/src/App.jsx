@@ -14,10 +14,10 @@ function App() {
             {!isOwnerPath && <Navbar setShowLogin={setShowLogin} />}
 
             <Routes>
-                <Route path="/" component={<Home />} />
-                <Route path="/cars" component={<Cars />} />
-                <Route path="/car-details/:id" component={<CarDetails />} />
-                <Route path="/my-reservations" component={<MyReservations />} />
+                <Route path="/" element={<Home />} />
+                <Route path="/cars" element={<Cars />} />
+                <Route path="/car-details/:id" element={<CarDetails />} />
+                <Route path="/my-reservations" element={<MyReservations />} />
             </Routes>
         </>
     );

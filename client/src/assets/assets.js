@@ -40,8 +40,11 @@ import car_image1 from "./car_image1.png"
 import car_image2 from "./car_image2.png"
 import car_image3 from "./car_image3.png"
 import car_image4 from "./car_image4.png"
+import hero_background_desktop from "./hero_background_desktop.png"
+import hero_background_tablet from "./hero_background_tablet.png"
+import hero_background_phone from "./hero_background_phone.png"
 
-export const cityList = ['New York', 'Los Angeles', 'Houston', 'Chicago']
+export const cityList = ['Sarajevo', 'Zenica', 'Mostar', 'Banja Luka']
 
 export const assets = {
     logo,
@@ -85,7 +88,10 @@ export const assets = {
     user_profile,
     car_image2,
     car_image3,
-    car_image4
+    car_image4,
+    hero_background_desktop,
+    hero_background_tablet,
+    hero_background_phone
 }
 
 export const menuLinks = [
