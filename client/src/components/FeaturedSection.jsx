@@ -23,12 +23,19 @@ function FeaturedSection() {
                     ))
                 }
             </div>
-            <button onClick={()=>{
-                navigate(("/cars")); scrollTo(0,0)
-            }} className={"flex items-center justify-center gap-2 px-6 py-2 border " +
-                "border-borderColor hover:bg-gray-50 rounded-md mt-18 cursor-pointer"}>
-                Explore all cars
-                <img src={assets.arrow_icon} alt="arrow"/>
+            <button
+                onClick={() => {
+                    navigate("/cars");
+                    window.scrollTo(0, 0);
+                }}
+                className="group flex items-center justify-center gap-2.5 px-8 py-3.5 border-2 border-gray-900/5 hover:border-primary/10 bg-white hover:bg-gray-50/50 text-gray-950 hover:text-primary rounded-xl hover:-translate-y-0.5 mt-12 sm:mt-16 mx-auto cursor-pointer transition-all duration-300 font-bold text-sm tracking-wide shadow-sm hover:shadow-lg hover:shadow-primary/5"
+            >
+                <span>Explore all cars</span>
+                <img
+                    src={assets.arrow_icon}
+                    alt="arrow"
+                    className="h-3 w-auto transition-transform duration-300 group-hover:translate-x-1"
+                />
             </button>
         </div>
     );

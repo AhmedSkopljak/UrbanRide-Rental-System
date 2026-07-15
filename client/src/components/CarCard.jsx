@@ -1,14 +1,14 @@
 ﻿import React from 'react';
 import { assets } from "../assets/assets.js";
+import {useNavigate} from "react-router-dom";
 
 function CarCard({ car }) {
     const currency = import.meta.env.VITE_CURRENCY;
 
-    // Rješavamo potencijalni typo u bazi (isAvailable vs isAvaliable)
     const available = car.isAvailable || car.isAvaliable;
-
+    const navigate = useNavigate();
     return (
-        <div className="group bg-white rounded-3xl overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.03)] hover:shadow-[0_20px_50px_rgba(0,0,0,0.08)] hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col justify-between border border-gray-100/60">
+        <div onClick={()=>{navigate(`/car-details/${car._id}`); scrollTo(0,0)}} className="group bg-white rounded-3xl overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.03)] hover:shadow-[0_20px_50px_rgba(0,0,0,0.08)] hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col justify-between border border-gray-100/60">
 
             {/* Gornji dio: Slika, cijena i dostupnost */}
             <div className="relative h-52 overflow-hidden">
