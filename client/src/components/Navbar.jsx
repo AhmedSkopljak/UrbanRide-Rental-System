@@ -34,14 +34,16 @@ function Navbar({ setShowLogin }) {
                 </h1>
             </Link>
 
-            {/* NAV LINKOVI & KONTROLE (Desktop i Mobilni Meni) */}
+            {/* NAV LINKOVI & KONTROLE CONTEJNER */}
             <div className={`
-                /* Zajednički stilovi i Mobilni raspored */
-                fixed inset-0 h-screen w-full bg-white flex flex-col items-center justify-center gap-8 px-6 py-24 transition-all duration-300 ease-in-out z-40
-                ${open ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"}
+                /* Mobilni raspored - fiksiran na cijeli ekran */
+                fixed inset-0 h-screen w-full bg-white flex flex-col items-center justify-center gap-8 px-6 py-24 z-40 transition-all duration-300 ease-in-out
                 
-                /* Desktop raspored (sm: i više) */
-                sm:static sm:h-auto sm:w-auto sm:bg-transparent sm:flex-row sm:items-center sm:gap-6 md:gap-8 sm:p-0 sm:translate-x-0 sm:opacity-100 sm:transition-none
+                /* Ako je otvoren prikazuje se kao flex, ako je zatvoren potpuno je HIDDEN (skriven i ne gura ekran) */
+                ${open ? "flex opacity-100 pointer-events-auto" : "hidden opacity-0 pointer-events-none"}
+                
+                /* Desktop raspored (sm: i više) - poništava mobilne stilove */
+                sm:flex sm:static sm:h-auto sm:w-auto sm:bg-transparent sm:flex-row sm:items-center sm:gap-6 md:gap-8 sm:p-0 sm:opacity-100 sm:pointer-events-auto
             `}>
 
                 {/* Linkovi */}
@@ -64,7 +66,7 @@ function Navbar({ setShowLogin }) {
                     })}
                 </nav>
 
-                {/* Pretraga (Skrivena na skroz malim ekranima, vidljiva na lg: i više) */}
+                {/* Pretraga */}
                 <div className="hidden lg:flex items-center text-sm gap-2 bg-gray-50 hover:bg-gray-100/70 border border-gray-100 px-4 py-1.5 rounded-full max-w-56 transition-all focus-within:border-primary/30 focus-within:bg-white focus-within:shadow-sm">
                     <input
                         type="text"
@@ -92,13 +94,12 @@ function Navbar({ setShowLogin }) {
                 </div>
             </div>
 
-            {/* HAMBURGER DUGME (Samo na mobilnim) */}
+            {/* HAMBURGER DUGME */}
             <button
                 className="sm:hidden cursor-pointer p-2 -mr-2 text-gray-700 hover:text-primary transition-colors z-50 relative focus:outline-none"
                 aria-label="Menu"
                 onClick={() => setOpen(!open)}
             >
-                {/* Jednostavna i moderna CSS ikona koja se animira iz hamburgera u X */}
                 <div className="w-6 h-5 flex flex-col justify-between items-end relative">
                     <span className={`h-0.5 bg-current rounded transition-all duration-300 ${open ? "w-6 rotate-45 translate-y-2" : "w-6"}`}></span>
                     <span className={`h-0.5 bg-current rounded transition-all duration-300 ${open ? "w-0 opacity-0" : "w-4"}`}></span>

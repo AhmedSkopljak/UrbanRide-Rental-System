@@ -2,7 +2,7 @@
 
 function Banner() {
     return (
-        <section className="px-6 md:px-16 lg:px-24 xl:px-32 py-16 md:py-24 bg-gray-50/50">
+        <section className="px-6 md:px-16 lg:px-24 xl:px-32 py-16 md:py-24">
             <div className="max-w-5xl mx-auto bg-white rounded-[2rem] p-8 md:p-16 shadow-[0_20px_50px_rgba(0,0,0,0.03)] border border-gray-100/80 relative overflow-hidden flex flex-col lg:flex-row items-center justify-between gap-10">
 
                 {/* Suptilni sjaj u pozadini */}

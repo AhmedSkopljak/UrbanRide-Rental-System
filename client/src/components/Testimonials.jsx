@@ -40,7 +40,7 @@ const Testimonials = () => {
     );
 
     return (
-        <div className="flex flex-col items-center px-6 md:px-16 lg:px-24 py-20 bg-slate-50/30">
+        <div className="flex flex-col items-center px-6 md:px-16 lg:px-24 py-20">
             {/* Header sekcija */}
             <div className="flex flex-col justify-center items-center text-center max-w-2xl">
                 {/* Suptilan bedž iznad naslova */}
