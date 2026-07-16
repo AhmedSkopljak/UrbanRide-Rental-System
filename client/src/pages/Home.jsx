@@ -12,7 +12,6 @@ function Home() {
             <FeaturedSection />
             <Banner />
             <Testimonials />
-            <Footer />
         </>
     );
 }

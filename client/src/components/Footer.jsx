@@ -76,7 +76,7 @@
 
             {/* Copyright sekcija */}
             <p className="pt-8 text-center text-xs md:text-sm text-gray-400">
-                Copyright 2026 © <a href="https://prebuiltui.com" className="hover:underline hover:text-primary transition-colors">Ahmed Skopljak</a>. All Rights Reserved.
+                Copyright {new Date().getFullYear()} © <a href="https://prebuiltui.com" className="hover:underline hover:text-primary transition-colors">Ahmed Skopljak</a>. All Rights Reserved.
             </p>
         </footer>
     );

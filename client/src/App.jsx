@@ -5,6 +5,8 @@ import Home from "./pages/Home.jsx";
 import Cars from "./pages/Cars.jsx";
 import CarDetails from "./pages/CarDetails.jsx";
 import MyReservations from "./pages/MyReservations.jsx";
+import Footer from "./components/Footer.jsx";
+import Loader from "./components/Loader.jsx";
 
 function App() {
     const [showLogin, setShowLogin] = useState(false);
@@ -19,6 +21,8 @@ function App() {
                 <Route path="/car-details/:id" element={<CarDetails />} />
                 <Route path="/my-reservations" element={<MyReservations />} />
             </Routes>
+
+            {!isOwnerPath && <Footer />}
         </>
     );
 }
