@@ -6,11 +6,15 @@ import Cars from "./pages/Cars.jsx";
 import CarDetails from "./pages/CarDetails.jsx";
 import MyReservations from "./pages/MyReservations.jsx";
 import Footer from "./components/Footer.jsx";
-import Loader from "./components/Loader.jsx";
+import Layout from "./pages/admin/Layout.jsx";
+import Dashboard from "./pages/admin/Dashboard.jsx";
+import AddCar from "./pages/admin/AddCar.jsx";
+import ManageCars from "./pages/admin/ManageCars.jsx";
+import ManageReservations from "./pages/admin/ManageReservations.jsx";
 
 function App() {
     const [showLogin, setShowLogin] = useState(false);
-    const isOwnerPath = useLocation().pathname.startsWith("/owner");
+    const isOwnerPath = useLocation().pathname.startsWith("/admin");
     return (
         <>
             {!isOwnerPath && <Navbar setShowLogin={setShowLogin} />}
@@ -20,6 +24,12 @@ function App() {
                 <Route path="/cars" element={<Cars />} />
                 <Route path="/car-details/:id" element={<CarDetails />} />
                 <Route path="/my-reservations" element={<MyReservations />} />
+                <Route path="/admin" element={<Layout/>}>
+                    <Route index element={<Dashboard />} />
+                    <Route path="add-car" element={<AddCar />} />
+                    <Route path="manage-cars" element={<ManageCars />} />
+                    <Route path="manage-reservations" element={<ManageReservations />} />
+                </Route>
             </Routes>
 
             {!isOwnerPath && <Footer />}

@@ -80,7 +80,7 @@ function Navbar({ setShowLogin }) {
                 <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-5 w-full sm:w-auto mt-4 sm:mt-0">
                     <button
                         className="w-full sm:w-auto cursor-pointer text-sm font-bold text-gray-700 hover:text-primary transition-colors py-2 px-4 rounded-full hover:bg-gray-50 sm:hover:bg-transparent"
-                        onClick={() => navigate("/owner")}
+                        onClick={() => navigate("/admin")}
                     >
                         Dashboard
                     </button>

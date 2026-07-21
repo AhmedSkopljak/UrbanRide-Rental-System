@@ -100,18 +100,18 @@ export const menuLinks = [
     { name: "My Reservations", path: "/my-reservations" },
 ]
 
-export const ownerMenuLinks = [
-    { name: "Dashboard", path: "/owner", icon: dashboardIcon, coloredIcon: dashboardIconColored },
-    { name: "Add car", path: "/owner/add-car", icon: addIcon, coloredIcon: addIconColored },
-    { name: "Manage Cars", path: "/owner/manage-cars", icon: carIcon, coloredIcon: carIconColored },
-    { name: "Manage Bookings", path: "/owner/manage-bookings", icon: listIcon, coloredIcon: listIconColored },
+export const adminMenuLinks = [
+    { name: "Dashboard", path: "/admin", icon: dashboardIcon, coloredIcon: dashboardIconColored },
+    { name: "Add car", path: "/admin/add-car", icon: addIcon, coloredIcon: addIconColored },
+    { name: "Manage Cars", path: "/admin/manage-cars", icon: carIcon, coloredIcon: carIconColored },
+    { name: "Manage Bookings", path: "/admin/manage-reservations", icon: listIcon, coloredIcon: listIconColored },
 ]
 
-export const dummyUserData = {
+export const dummyAdminData = {
   "_id": "6847f7cab3d8daecdb517095",
-  "name": "GreatStack",
+  "name": "AhmedSkopljak",
   "email": "admin@example.com",
-  "role": "owner",
+  "role": "admin",
   "image": user_profile,
 }
 
@@ -235,10 +235,10 @@ export const dummyMyBookingsData = [
 
 export const dummyDashboardData = {
     "totalCars": 4,
-    "totalBookings": 2,
-    "pendingBookings": 0,
-    "completedBookings": 2,
-    "recentBookings": [
+    "totalReservations": 2,
+    "pendingReservations": 0,
+    "completedReservations": 2,
+    "recentReservations": [
         dummyMyBookingsData[0],
         dummyMyBookingsData[1]
     ],
