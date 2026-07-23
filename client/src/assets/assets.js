@@ -104,7 +104,7 @@ export const adminMenuLinks = [
     { name: "Dashboard", path: "/admin", icon: dashboardIcon, coloredIcon: dashboardIconColored },
     { name: "Add car", path: "/admin/add-car", icon: addIcon, coloredIcon: addIconColored },
     { name: "Manage Cars", path: "/admin/manage-cars", icon: carIcon, coloredIcon: carIconColored },
-    { name: "Manage Bookings", path: "/admin/manage-reservations", icon: listIcon, coloredIcon: listIconColored },
+    { name: "Manage Reservations", path: "/admin/manage-reservations", icon: listIcon, coloredIcon: listIconColored },
 ]
 
 export const dummyAdminData = {
