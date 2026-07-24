@@ -11,12 +11,14 @@ import Dashboard from "./pages/admin/Dashboard.jsx";
 import AddCar from "./pages/admin/AddCar.jsx";
 import ManageCars from "./pages/admin/ManageCars.jsx";
 import ManageReservations from "./pages/admin/ManageReservations.jsx";
+import Login from "./components/Login.jsx";
 
 function App() {
     const [showLogin, setShowLogin] = useState(false);
     const isOwnerPath = useLocation().pathname.startsWith("/admin");
     return (
         <>
+            {showLogin && <Login setShowLogin={setShowLogin}/>}
             {!isOwnerPath && <Navbar setShowLogin={setShowLogin} />}
 
             <Routes>
