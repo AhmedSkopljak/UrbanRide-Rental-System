@@ -1,0 +1,88 @@
+﻿using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using server.Data;
+using server.DTOs;
+using server.Interfaces;
+using server.Models;
+
+namespace server.Services;
+
+public class UserService : IUserService
+{
+    private readonly AppDbContext _context;
+    private readonly IConfiguration _configuration;
+
+    public UserService(AppDbContext context, IConfiguration configuration)
+    {
+        _context = context;
+        _configuration = configuration;
+    }
+
+    public async Task<(bool Success, string Message, string? Token)> RegisterAsync(RegisterDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Name) || string.IsNullOrWhiteSpace(dto.Email) ||
+            string.IsNullOrWhiteSpace(dto.Password) || dto.Password.Length < 8)
+        {
+            return(false, "Fill in all the fields", null);
+        }
+
+        var userExists = await _context.Users.AnyAsync(u => u.Email == dto.Email);
+        if (userExists)
+        {
+            return (false, "User with that email already exists", null);
+        }
+        
+        string hashedPassword = BCrypt.Net.BCrypt.HashPassword(dto.Password);
+
+        var newUser = new User
+        {
+            Name = dto.Name,
+            Email = dto.Email,
+            Password = hashedPassword
+        };
+        
+        _context.Users.Add(newUser);
+        await _context.SaveChangesAsync();
+        
+        string token = GenerateToken(newUser.Id.ToString());
+        return (true, "User registered successfully", token);
+    }
+
+    public async Task<(bool Success, string Message, string? Token)> LoginAsync(LoginDto dto)
+    {
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == dto.Email);
+        if (user == null)
+        {
+            return (false, "User with that email doesn't exist", null);
+        }
+
+        bool isMatch = BCrypt.Net.BCrypt.Verify(dto.Password, user.Password);
+        if (!isMatch)
+        {
+            return (false, "Invalid credentials", null);
+        }
+
+        string token = GenerateToken(user.Id.ToString());
+        return (true, "Login successful", token);
+    }
+
+    private string GenerateToken(string userId)
+    {
+        var secretKey = _configuration["JwtSecret"];
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey!));
+        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+        var claims = new[] { new Claim(ClaimTypes.NameIdentifier, userId) };
+
+        var token = new JwtSecurityToken(
+            claims: claims,
+            expires: DateTime.UtcNow.AddDays(7),
+            signingCredentials: creds
+        );
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+}
