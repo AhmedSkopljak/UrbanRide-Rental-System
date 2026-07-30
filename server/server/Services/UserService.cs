@@ -69,6 +69,17 @@ public class UserService : IUserService
         return (true, "Login successful", token);
     }
 
+    public async Task<(bool Success, string Message, User? User)> GetUserDataAsync(int userId)
+    {
+        var user = await _context.Users.FirstOrDefaultAsync(u=>u.Id == userId);
+        if (user == null)
+        {
+            return (false, "User does not exists", null);
+        }
+
+        return (true, "User found", user);
+    }
+
     private string GenerateToken(string userId)
     {
         var secretKey = _configuration["JwtSecret"];
@@ -82,7 +93,6 @@ public class UserService : IUserService
             expires: DateTime.UtcNow.AddDays(7),
             signingCredentials: creds
         );
-
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }

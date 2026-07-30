@@ -1,6 +1,7 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -45,5 +46,33 @@ public class UserController : ControllerBase
         }
 
         return Ok(new { success = true, token = result.Token });
+    }
+    
+    //GET : api/user/data protected
+    [Authorize]
+    [HttpGet("data")]
+    public async Task<IActionResult> GetUserData()
+    {
+        try
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            
+            if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
+            {
+                return Unauthorized(new { success = false, message = "Not authorized" });
+            }
+
+            var result = await _userService.GetUserDataAsync(userId);
+            if (!result.Success)
+            {
+                return NotFound(new { success = false, message = result.Message });
+            }
+            
+            return Ok(new { success = true, user = result.User });
+        }
+        catch (Exception e)
+        {
+            return StatusCode(500, new { success = false, message = e.Message });
+        }
     }
 }
