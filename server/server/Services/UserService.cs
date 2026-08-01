@@ -7,6 +7,7 @@ using server.Data;
 using server.DTOs;
 using server.Interfaces;
 using server.Models;
+using server.Models.Enums;
 
 namespace server.Services;
 
@@ -47,7 +48,7 @@ public class UserService : IUserService
         _context.Users.Add(newUser);
         await _context.SaveChangesAsync();
         
-        string token = GenerateToken(newUser.Id.ToString());
+        string token = GenerateToken(newUser);
         return (true, "User registered successfully", token);
     }
 
@@ -65,7 +66,7 @@ public class UserService : IUserService
             return (false, "Invalid credentials", null);
         }
 
-        string token = GenerateToken(user.Id.ToString());
+        string token = GenerateToken(user);
         return (true, "Login successful", token);
     }
 
@@ -80,19 +81,28 @@ public class UserService : IUserService
         return (true, "User found", user);
     }
 
-    private string GenerateToken(string userId)
+    private string GenerateToken(User user)
     {
         var secretKey = _configuration["JwtSecret"];
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey!));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
-        var claims = new[] { new Claim(ClaimTypes.NameIdentifier, userId) };
+        // Pretvaramo enum u cisti tekst ("Admin" ili "User")
+        string roleName = user.Role == UserRole.Admin ? "Admin" : "User";
+
+        var claims = new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+            new Claim(ClaimTypes.Email, user.Email),
+            new Claim(ClaimTypes.Role, roleName) // <-- OVO MORA BITI UNUTRA!
+        };
 
         var token = new JwtSecurityToken(
             claims: claims,
             expires: DateTime.UtcNow.AddDays(7),
             signingCredentials: creds
         );
+
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }

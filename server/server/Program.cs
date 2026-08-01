@@ -2,18 +2,21 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models; // <-- DODANO za Swagger
 using server.Data;
 using server.Interfaces;
 using server.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. DbContext
+// 1. DbContext & Servisi
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IImageService, ImageService>();
 
+// 2. JWT Autentifikacija
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -26,7 +29,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
-// 2. CORS
+builder.Services.AddAuthorization();
+
+// 3. CORS
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowReactApp",
@@ -35,26 +40,53 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddControllers();
 
-// 3. Dodaj Swagger servise
+// 4. Swagger sa JWT Podrškom (Dugme "Authorize")
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "Bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Unesite JWT token u polje ispod (bez riječi 'Bearer')."
+    });
+
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
+    });
+});
 
 var app = builder.Build();
 
-// 4. Omogući Swagger u Development okruženju
+// 5. Middleware Pipeline
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI(); // Omogućava UI na /swagger
+    app.UseSwaggerUI();
 }
 
-// Bazna poruka za test (opcionalno)
 app.MapGet("/", () => "Server is running");
 
 app.UseHttpsRedirection();
 app.UseCors("AllowReactApp");
-app.UseAuthentication();
+
+app.UseAuthentication(); 
 app.UseAuthorization();
+
 app.MapControllers();
 app.TestDbConnection<AppDbContext>();
 
