@@ -17,9 +17,9 @@ public class AppDbContext : DbContext
 
         // Konfiguracija veze Car -> Owner (User)
         modelBuilder.Entity<Car>()
-            .HasOne(c => c.Owner)
+            .HasOne(c => c.Admin)
             .WithMany(u => u.Cars)
-            .HasForeignKey(c => c.OwnerId)
+            .HasForeignKey(c => c.AdminId)
             .OnDelete(DeleteBehavior.Restrict);
 
         // Konfiguracija veze Reservation -> User (Kupac)

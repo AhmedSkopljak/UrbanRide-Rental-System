@@ -1,4 +1,6 @@
-﻿using System.Text.Json.Serialization;
+﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 
 namespace server.Models;
 
@@ -6,48 +8,52 @@ public class Car
 {
     public int Id { get; set; }
 
-    // Foreign key prema Adminu/Vlasniku auta
-    [JsonPropertyName("owner")]
-    public int OwnerId { get; set; }
+    // Foreign key prema Adminu koji je dodao auto
+    [JsonPropertyName("admin")]
+    public int AdminId { get; set; }
 
     [JsonIgnore]
-    public User? Owner { get; set; }
+    public User? Admin { get; set; }
 
-    [JsonPropertyName("brand")]
+    [Required]
     public string Brand { get; set; } = string.Empty;
 
-    [JsonPropertyName("model")]
+    [Required]
     public string Model { get; set; } = string.Empty;
 
-    [JsonPropertyName("image")]
+    [Required]
     public string Image { get; set; } = string.Empty;
 
-    [JsonPropertyName("year")]
+    [Required]
     public int Year { get; set; }
 
-    [JsonPropertyName("category")]
+    [Required]
     public string Category { get; set; } = string.Empty;
 
+    [Required]
     [JsonPropertyName("seating_capacity")]
     public int SeatingCapacity { get; set; }
 
+    [Required]
     [JsonPropertyName("fuel_type")]
     public string FuelType { get; set; } = string.Empty;
 
-    [JsonPropertyName("transmission")]
+    [Required]
     public string Transmission { get; set; } = string.Empty;
 
+    [Required]
+    [Column(TypeName = "decimal(18,2)")]
     [JsonPropertyName("pricePerDay")]
     public decimal PricePerDay { get; set; }
 
-    [JsonPropertyName("location")]
+    [Required]
     public string Location { get; set; } = string.Empty;
 
-    [JsonPropertyName("description")]
+    [Required]
     public string Description { get; set; } = string.Empty;
 
-    [JsonPropertyName("isAvaliable")]
-    public bool IsAvaliable { get; set; } = true;
+    [JsonPropertyName("isAvailable")]
+    public bool IsAvailable { get; set; } = true;
 
     [JsonPropertyName("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
