@@ -30,15 +30,17 @@ namespace server.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("AdminId")
+                        .HasColumnType("int")
+                        .HasAnnotation("Relational:JsonPropertyName", "admin");
+
                     b.Property<string>("Brand")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)")
-                        .HasAnnotation("Relational:JsonPropertyName", "brand");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Category")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)")
-                        .HasAnnotation("Relational:JsonPropertyName", "category");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2")
@@ -46,8 +48,7 @@ namespace server.Migrations
 
                     b.Property<string>("Description")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)")
-                        .HasAnnotation("Relational:JsonPropertyName", "description");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("FuelType")
                         .IsRequired()
@@ -56,26 +57,19 @@ namespace server.Migrations
 
                     b.Property<string>("Image")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)")
-                        .HasAnnotation("Relational:JsonPropertyName", "image");
+                        .HasColumnType("nvarchar(max)");
 
-                    b.Property<bool>("IsAvaliable")
+                    b.Property<bool>("IsAvailable")
                         .HasColumnType("bit")
-                        .HasAnnotation("Relational:JsonPropertyName", "isAvaliable");
+                        .HasAnnotation("Relational:JsonPropertyName", "isAvailable");
 
                     b.Property<string>("Location")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)")
-                        .HasAnnotation("Relational:JsonPropertyName", "location");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Model")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)")
-                        .HasAnnotation("Relational:JsonPropertyName", "model");
-
-                    b.Property<int>("OwnerId")
-                        .HasColumnType("int")
-                        .HasAnnotation("Relational:JsonPropertyName", "owner");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("PricePerDay")
                         .HasPrecision(18, 2)
@@ -88,16 +82,14 @@ namespace server.Migrations
 
                     b.Property<string>("Transmission")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)")
-                        .HasAnnotation("Relational:JsonPropertyName", "transmission");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("Year")
-                        .HasColumnType("int")
-                        .HasAnnotation("Relational:JsonPropertyName", "year");
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("OwnerId");
+                    b.HasIndex("AdminId");
 
                     b.ToTable("Cars");
                 });
@@ -193,13 +185,13 @@ namespace server.Migrations
 
             modelBuilder.Entity("server.Models.Car", b =>
                 {
-                    b.HasOne("server.Models.User", "Owner")
+                    b.HasOne("server.Models.User", "Admin")
                         .WithMany("Cars")
-                        .HasForeignKey("OwnerId")
+                        .HasForeignKey("AdminId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Owner");
+                    b.Navigation("Admin");
                 });
 
             modelBuilder.Entity("server.Models.Reservation", b =>

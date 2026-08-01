@@ -1,0 +1,22 @@
+﻿## --- SENSITIVE / CONFIGURATION ---
+# Ignorišemo appsettings sa pravim ključevima
+appsettings.json
+appsettings.*.json
+
+# Ali dozvoljavamo šablon bez tajni da ostali developeri znaju strukturu
+!appsettings.Example.json
+
+## --- NET / VISUAL STUDIO TEMPORARY FILES ---
+[Bb]in/
+[Ob]j/
+[Lg]og/
+[Ll]ogs/
+.vs/
+.vscode/
+*.user
+*.userosscache
+*.sln.docstates
+
+## --- OS / SYSTEM FILES ---
+.DS_Store
+Thumbs.db
