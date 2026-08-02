@@ -7,4 +7,5 @@ public interface IAdminService
 {
     Task<(bool Success, string Message, Car? car)> AddCarAsync(CreateCarDto dto, int adminId);
     Task<List<Car>>  GetAllCarsAsync();
+    Task<(bool Success, string Message, bool? newStatus)> ToggleCarAvaliabilityAsync(int carId);
 }

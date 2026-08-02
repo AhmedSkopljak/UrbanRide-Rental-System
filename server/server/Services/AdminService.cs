@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using server.Data;
 using server.DTOs;
 using server.Interfaces;
@@ -60,5 +61,28 @@ public class AdminService : IAdminService
             .AsNoTracking()
             .OrderByDescending(c => c.Id)
             .ToListAsync();
+    }
+
+    public async Task<(bool Success, string Message, bool? newStatus)> ToggleCarAvaliabilityAsync(int carId)
+    {
+        try
+        {
+            var car = await _dbContext.Cars.FindAsync(carId);
+            if (car == null)
+            {
+                return (false, "Automobil nije pronadjen.", null);
+            }
+            
+            car.IsAvailable = !car.IsAvailable;
+            _dbContext.Cars.Update(car);
+            await _dbContext.SaveChangesAsync();
+            
+            string statusText = car.IsAvailable ? "dostupan" : "nedostupan";
+            return (true, $"Automobil je sada {statusText}.", car.IsAvailable);
+        }
+        catch (Exception e)
+        {
+            return (false, $"Greška pri promjeni dostupnosti: {e.Message}", null);
+        }
     }
 }

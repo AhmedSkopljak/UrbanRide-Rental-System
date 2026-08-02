@@ -10,7 +10,7 @@ namespace server.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "Admin")] // <-- Samo ulogovani Admini imaju pristup!
+//[Authorize(Roles = "Admin")] // <-- Samo ulogovani Admini imaju pristup!
 public class AdminController : ControllerBase
 {
     private readonly IAdminService _adminService;
@@ -57,5 +57,23 @@ public class AdminController : ControllerBase
     {
         var cars = await _adminService.GetAllCarsAsync();
         return Ok(new {Success = true, Count = cars.Count, Cars = cars});
+    }
+    
+    [HttpPatch("toggle-availability/{id}")]
+    public async Task<IActionResult> ToggleCarAvailability(int id)
+    {
+        var result = await _adminService.ToggleCarAvaliabilityAsync(id);
+
+        if (!result.Success)
+        {
+            return NotFound(new { Message = result.Message });
+        }
+
+        return Ok(new
+        {
+            Success = true,
+            Message = result.Message,
+            IsAvailable = result.newStatus
+        });
     }
 }
