@@ -1,0 +1,64 @@
+﻿using Microsoft.EntityFrameworkCore;
+using server.Data;
+using server.DTOs;
+using server.Interfaces;
+using server.Models;
+
+namespace server.Services;
+
+public class AdminService : IAdminService
+{
+    private readonly IImageService _imageService;
+    private readonly AppDbContext _dbContext;
+
+    public AdminService(AppDbContext dbContext, IImageService imageService)
+    {
+        _dbContext = dbContext;
+        _imageService = imageService;
+    }
+    
+    public async Task<(bool Success, string Message, Car? car)> AddCarAsync(CreateCarDto dto, int adminId)
+    {
+        try
+        {
+            string imageUrl = await _imageService.UploadImageAsync(dto.Image);
+
+            var car = new Car()
+            {
+                AdminId = adminId,
+                Brand = dto.Brand,
+                Model = dto.Model,
+                Year = dto.Year,
+                Category = dto.Category,
+                SeatingCapacity = dto.SeatingCapacity,
+                FuelType = dto.FuelType,
+                Transmission = dto.Transmission,
+                PricePerDay = dto.PricePerDay,
+                Location = dto.Location,
+                Description = dto.Description,
+                Image = imageUrl
+            };
+            
+            _dbContext.Cars.Add(car);
+            await _dbContext.SaveChangesAsync();
+
+            return (true, "Automobil je uspješno dodan!", car);
+        }
+        catch (ArgumentException e)
+        {
+            return (false, e.Message, null);
+        }
+        catch (Exception e)
+        {
+            return (false, $"Greška na serveru prilikom dodavanja automobila: {e.Message}", null);
+        }
+    }
+
+    public async Task<List<Car>> GetAllCarsAsync()
+    {
+        return await _dbContext.Cars
+            .AsNoTracking()
+            .OrderByDescending(c => c.Id)
+            .ToListAsync();
+    }
+}
