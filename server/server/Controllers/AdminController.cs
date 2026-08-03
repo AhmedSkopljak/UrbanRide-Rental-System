@@ -76,4 +76,21 @@ public class AdminController : ControllerBase
             IsAvailable = result.newStatus
         });
     }
+
+    [HttpDelete("delete-car/{id}")]
+    public async Task<IActionResult> DeleteCar(int id)
+    {
+        var result = await _adminService.DeleteCarAsync(id);
+
+        if (!result.Success)
+        {
+            return NotFound(new { Message = result.Message });
+        }
+        
+        return Ok(new
+        {
+            Success = true,
+            Message = result.Message
+        });
+    }
 }

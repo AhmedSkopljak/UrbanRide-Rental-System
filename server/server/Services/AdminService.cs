@@ -85,4 +85,25 @@ public class AdminService : IAdminService
             return (false, $"Greška pri promjeni dostupnosti: {e.Message}", null);
         }
     }
+
+    public async Task<(bool Success, string Message)> DeleteCarAsync(int carId)
+    {
+        try
+        {
+            var car = await _dbContext.Cars.FindAsync(carId);
+
+            if (car == null)
+            {
+                return (false, "Automobil nije pronadjen.");
+            }
+            _dbContext.Cars.Remove(car);
+            await _dbContext.SaveChangesAsync();
+
+            return (true, "Automobil je uspjesno obrisan.");
+        }
+        catch (Exception e)
+        {
+            return (false, $"Greska pri brisanju automobila : {e.Message}");
+        }
+    }
 }
