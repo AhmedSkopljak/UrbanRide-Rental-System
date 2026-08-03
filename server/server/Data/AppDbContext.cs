@@ -15,18 +15,25 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // Konfiguracija veze Car -> Owner (User)
+        // 1. Konfiguracija veze Car -> Admin (User)
         modelBuilder.Entity<Car>()
             .HasOne(c => c.Admin)
             .WithMany(u => u.Cars)
             .HasForeignKey(c => c.AdminId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Konfiguracija veze Reservation -> User (Kupac)
+        // 2. Konfiguracija veze Reservation -> User (Kupac)
         modelBuilder.Entity<Reservation>()
             .HasOne(r => r.User)
             .WithMany(u => u.Reservations)
             .HasForeignKey(r => r.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // 3. NEDOSTAJALO: Konfiguracija veze Reservation -> Admin (Vlasnik auta)
+        modelBuilder.Entity<Reservation>()
+            .HasOne(r => r.Admin)
+            .WithMany() // Ako u User.cs nemaš posebnu listu AdminReservations, ostavi prazno
+            .HasForeignKey(r => r.AdminId)
             .OnDelete(DeleteBehavior.Restrict);
 
         // Precision za cijene (Decimal u bazi)

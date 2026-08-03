@@ -92,6 +92,8 @@ namespace server.Migrations
                     b.HasIndex("AdminId");
 
                     b.ToTable("Cars");
+
+                    b.HasAnnotation("Relational:JsonPropertyName", "car");
                 });
 
             modelBuilder.Entity("server.Models.Reservation", b =>
@@ -102,17 +104,15 @@ namespace server.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("AdminId")
+                        .HasColumnType("int");
+
                     b.Property<int>("CarId")
-                        .HasColumnType("int")
-                        .HasAnnotation("Relational:JsonPropertyName", "car");
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2")
                         .HasAnnotation("Relational:JsonPropertyName", "createdAt");
-
-                    b.Property<int>("OwnerId")
-                        .HasColumnType("int")
-                        .HasAnnotation("Relational:JsonPropertyName", "owner");
 
                     b.Property<DateTime>("PickupDate")
                         .HasColumnType("datetime2")
@@ -127,16 +127,16 @@ namespace server.Migrations
                         .HasColumnType("datetime2")
                         .HasAnnotation("Relational:JsonPropertyName", "returnDate");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)")
+                    b.Property<int>("Status")
+                        .HasColumnType("int")
                         .HasAnnotation("Relational:JsonPropertyName", "status");
 
                     b.Property<int>("UserId")
-                        .HasColumnType("int")
-                        .HasAnnotation("Relational:JsonPropertyName", "user");
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AdminId");
 
                     b.HasIndex("CarId");
 
@@ -181,6 +181,8 @@ namespace server.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Users");
+
+                    b.HasAnnotation("Relational:JsonPropertyName", "admin");
                 });
 
             modelBuilder.Entity("server.Models.Car", b =>
@@ -196,6 +198,12 @@ namespace server.Migrations
 
             modelBuilder.Entity("server.Models.Reservation", b =>
                 {
+                    b.HasOne("server.Models.User", "Admin")
+                        .WithMany()
+                        .HasForeignKey("AdminId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("server.Models.Car", "Car")
                         .WithMany("Reservations")
                         .HasForeignKey("CarId")
@@ -207,6 +215,8 @@ namespace server.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Admin");
 
                     b.Navigation("Car");
 
