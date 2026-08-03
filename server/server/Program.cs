@@ -16,6 +16,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IImageService, ImageService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddScoped<IReservationService, ReservationService>();
 
 // 2. JWT Autentifikacija
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
