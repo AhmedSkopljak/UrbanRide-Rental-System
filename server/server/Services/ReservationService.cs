@@ -35,57 +35,61 @@ public class ReservationService : IReservationService
     }
 
     public async Task<(bool Success, string Message, Reservation? Reservation)> CreateReservationAsync(CreateReservationDto dto, int userId)
+{
+    try
     {
-        try
+        // 1. Validacija: Datum vraćanja mora biti strogo nakon datuma preuzimanja
+        if (dto.PickupDate >= dto.ReturnDate)
         {
-            if (dto.PickupDate > dto.ReturnDate)
-            {
-                return (false, "Datum povratka mora biti nakon datuma preuzimanja.", null);
-            }
-            
-            var car = await _dbContext.Cars.FindAsync(dto.CarId);
-            if (car == null || !car.IsAvailable)
-            {
-                return (false, "Automobil nije dostupan ili pronadjen", null);
-            }
-
-            bool isAlreadyBooked = await _dbContext.Reservations.AnyAsync(r =>
-                r.CarId == dto.CarId &&
-                r.Status != ReservationStatus.Cancelled &&
-                r.PickupDate <= dto.ReturnDate &&
-                r.ReturnDate >= dto.PickupDate
-            );
-            
-            if (isAlreadyBooked)
-            {
-                return (false, "Automobil je već rezervisan u izabranom vremenskom periodu.", null);
-            }
-            
-            int totalDays = (int)(dto.ReturnDate.Date - dto.PickupDate.Date).TotalDays;
-            if (totalDays <= 0) totalDays = 1;
-
-            decimal totalPrice = totalDays * car.PricePerDay;
-
-            var reservation = new Reservation()
-            {
-                CarId = dto.CarId,
-                UserId = userId,
-                AdminId = car.AdminId, // AdminId preuzimamo iz samog auta
-                PickupDate = dto.PickupDate,
-                ReturnDate = dto.ReturnDate,
-                Price = totalPrice,
-                Status = ReservationStatus.Pending,
-                CreatedAt = DateTime.UtcNow
-            };
-            
-            _dbContext.Reservations.Add(reservation);
-            await _dbContext.SaveChangesAsync();
-
-            return (true, "Uspješno ste kreirali rezervaciju!", reservation);
+            return (false, "Datum povratka mora biti nakon datuma preuzimanja.", null);
         }
-        catch (Exception e)
+        
+        var car = await _dbContext.Cars.FindAsync(dto.CarId);
+        if (car == null || !car.IsAvailable)
         {
-            return (false, $"Greška pri kreiranju rezervacije: {e.Message}", null);
+            return (false, "Automobil nije dostupan ili nije pronađen.", null);
         }
+
+        // 2. Provjera zauzetosti automobila u tom periodu
+        bool isAlreadyBooked = await _dbContext.Reservations.AnyAsync(r =>
+            r.CarId == dto.CarId &&
+            r.Status != ReservationStatus.Cancelled &&
+            r.PickupDate <= dto.ReturnDate &&
+            r.ReturnDate >= dto.PickupDate
+        );
+        
+        if (isAlreadyBooked)
+        {
+            return (false, "Automobil je već rezervisan u izabranom vremenskom periodu.", null);
+        }
+        
+        // 3. Obračun dana i ukupne cijene
+        int totalDays = (dto.ReturnDate.Date - dto.PickupDate.Date).Days;
+        if (totalDays <= 0) totalDays = 1;
+
+        decimal totalPrice = totalDays * car.PricePerDay;
+
+        // 4. Kreiranje rezervacije
+        var reservation = new Reservation()
+        {
+            CarId = dto.CarId,
+            UserId = userId,
+            AdminId = car.AdminId,
+            PickupDate = dto.PickupDate,
+            ReturnDate = dto.ReturnDate,
+            Price = totalPrice,
+            Status = ReservationStatus.Pending,
+            CreatedAt = DateTime.UtcNow
+        };
+        
+        _dbContext.Reservations.Add(reservation);
+        await _dbContext.SaveChangesAsync();
+
+        return (true, "Uspješno ste kreirali rezervaciju!", reservation);
     }
+    catch (Exception e)
+    {
+        return (false, $"Greška pri kreiranju rezervacije: {e.Message}", null);
+    }
+}
 }
