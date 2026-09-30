@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using server.DTOs;
 using server.Interfaces;
 
@@ -43,5 +45,36 @@ public class ReservationController : ControllerBase
                 Detail = e.Message 
             });
         }
+    }
+    
+    // POST: api/Reservation/create
+    [HttpPost("create")]
+    [Authorize(Roles = "User")]
+    public async Task<IActionResult> CreateReservation([FromBody] CreateReservationDto dto)
+    {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+        
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
+        {
+            return Unauthorized(new { Message = "Nevažeći identifikator korisnika u tokenu." });
+        }
+
+        var result = await _reservationService.CreateReservationAsync(dto, userId);
+
+        if (!result.Success)
+        {
+            return BadRequest(new { Success = false, Message = result.Message });
+        }
+        
+        return Ok(new
+        {
+            Success = true,
+            Message = result.Message,
+            Reservation = result.Reservation
+        });
     }
 }
