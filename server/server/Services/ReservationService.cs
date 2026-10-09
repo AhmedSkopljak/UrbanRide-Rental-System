@@ -35,7 +35,7 @@ public class ReservationService : IReservationService
     }
 
     public async Task<(bool Success, string Message, Reservation? Reservation)> CreateReservationAsync(CreateReservationDto dto, int userId)
-{
+    {
     try
     {
         // 1. Validacija: Datum vraćanja mora biti strogo nakon datuma preuzimanja
@@ -91,5 +91,26 @@ public class ReservationService : IReservationService
     {
         return (false, $"Greška pri kreiranju rezervacije: {e.Message}", null);
     }
-}
+    }
+    
+    public async Task<List<Reservation>> GetUserReservationsAsync(int userId)
+    {
+        return await _dbContext.Reservations
+            .AsNoTracking()
+            .Include(r => r.Car) // Uključujemo podatke o autu radi prikaza na frontendu
+            .Where(r => r.UserId == userId)
+            .OrderByDescending(r => r.CreatedAt) // Najnovije rezervacije idu prve
+            .ToListAsync();
+    }
+    
+    public async Task<List<Reservation>> GetAdminReservationsAsync(int adminId)
+    {
+        return await _dbContext.Reservations
+            .AsNoTracking()
+            .Include(r => r.Car)  // Informacije o automobilu
+            .Include(r => r.User) // Informacije o kupcu koji je napravio rezervaciju
+            .Where(r => r.AdminId == adminId)
+            .OrderByDescending(r => r.CreatedAt)
+            .ToListAsync();
+    }
 }

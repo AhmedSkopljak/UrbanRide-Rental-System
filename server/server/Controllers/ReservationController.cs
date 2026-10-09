@@ -77,4 +77,46 @@ public class ReservationController : ControllerBase
             Reservation = result.Reservation
         });
     }
+    
+    // GET: api/Reservation/my-reservations
+    [HttpGet("my-reservations")]
+    [Authorize(Roles = "User")]
+    public async Task<IActionResult> GetUserReservations()
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
+        {
+            return Unauthorized(new { Message = "Nevažeći identifikator korisnika u tokenu." });
+        }
+
+        var reservations = await _reservationService.GetUserReservationsAsync(userId);
+
+        return Ok(new
+        {
+            Success = true,
+            Count = reservations.Count,
+            Reservations = reservations
+        });
+    }
+    
+    // GET: api/Reservation/admin-reservations
+    [HttpGet("admin-reservations")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> GetAdminReservations()
+    {
+        var adminIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(adminIdClaim) || !int.TryParse(adminIdClaim, out int adminId))
+        {
+            return Unauthorized(new { Message = "Nevažeći identifikator korisnika u tokenu." });
+        }
+
+        var reservations = await _reservationService.GetAdminReservationsAsync(adminId);
+
+        return Ok(new
+        {
+            Success = true,
+            Count = reservations.Count,
+            Bookings = reservations
+        });
+    }
 }
