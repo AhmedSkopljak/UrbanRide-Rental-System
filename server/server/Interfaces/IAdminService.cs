@@ -9,4 +9,5 @@ public interface IAdminService
     Task<List<Car>>  GetAllCarsAsync();
     Task<(bool Success, string Message, bool? newStatus)> ToggleCarAvaliabilityAsync(int carId);
     Task<(bool Success, string Message)> DeleteCarAsync(int carId);
+    Task<AdminDashboardDto> GetDashboardDataAsync(int adminId);
 }

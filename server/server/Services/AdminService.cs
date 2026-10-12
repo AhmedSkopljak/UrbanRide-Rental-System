@@ -4,6 +4,7 @@ using server.Data;
 using server.DTOs;
 using server.Interfaces;
 using server.Models;
+using server.Models.Enums;
 
 namespace server.Services;
 
@@ -105,5 +106,40 @@ public class AdminService : IAdminService
         {
             return (false, $"Greska pri brisanju automobila : {e.Message}");
         }
+    }
+    
+    public async Task<AdminDashboardDto> GetDashboardDataAsync(int adminId)
+    {
+        var totalCars = await _dbContext.Cars
+            .CountAsync(c => c.AdminId == adminId);
+        
+        var adminReservationsQuery = _dbContext.Reservations
+            .Where(r => r.AdminId == adminId);
+
+        var totalReservations = await adminReservationsQuery.CountAsync();
+
+        var pendingReservations = await adminReservationsQuery
+            .CountAsync(r => r.Status == ReservationStatus.Pending);
+        
+        var totalEarnings = await adminReservationsQuery
+            .Where(r => r.Status == ReservationStatus.Confirmed)
+            .SumAsync(r => (decimal?)r.Price) ?? 0m;
+        
+        var recentReservations = await adminReservationsQuery
+            .AsNoTracking()
+            .Include(r => r.Car)
+            .Include(r => r.User)
+            .OrderByDescending(r => r.CreatedAt)
+            .Take(5)
+            .ToListAsync();
+
+        return new AdminDashboardDto
+        {
+            TotalCars = totalCars,
+            TotalReservations = totalReservations,
+            PendingReservations = pendingReservations,
+            TotalEarnings = totalEarnings,
+            RecentReservations = recentReservations
+        };
     }
 }

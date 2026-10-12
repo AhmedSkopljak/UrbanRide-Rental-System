@@ -93,4 +93,23 @@ public class AdminController : ControllerBase
             Message = result.Message
         });
     }
+    
+    // GET: api/Admin/dashboard
+    [HttpGet("dashboard")]
+    public async Task<IActionResult> GetDashboardData()
+    {
+        var adminIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(adminIdClaim) || !int.TryParse(adminIdClaim, out int adminId))
+        {
+            return Unauthorized(new { Message = "Neispravan korisnički identifikator u tokenu." });
+        }
+
+        var dashboardData = await _adminService.GetDashboardDataAsync(adminId);
+
+        return Ok(new
+        {
+            Success = true,
+            Data = dashboardData
+        });
+    }
 }
