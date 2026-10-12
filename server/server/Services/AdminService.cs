@@ -110,9 +110,14 @@ public class AdminService : IAdminService
     
     public async Task<AdminDashboardDto> GetDashboardDataAsync(int adminId)
     {
+        var now = DateTime.UtcNow;
+        var startOfMonth = new DateTime(now.Year, now.Month, 1);
+
+        // 1. Ukupan broj auta koje posjeduje ovaj admin
         var totalCars = await _dbContext.Cars
             .CountAsync(c => c.AdminId == adminId);
-        
+
+        // 2. Query za sve rezervacije vozila ovog admina
         var adminReservationsQuery = _dbContext.Reservations
             .Where(r => r.AdminId == adminId);
 
@@ -120,26 +125,32 @@ public class AdminService : IAdminService
 
         var pendingReservations = await adminReservationsQuery
             .CountAsync(r => r.Status == ReservationStatus.Pending);
-        
-        var totalEarnings = await adminReservationsQuery
-            .Where(r => r.Status == ReservationStatus.Confirmed)
-            .SumAsync(r => (decimal?)r.Price) ?? 0m;
-        
+
+        var completedReservations = await adminReservationsQuery
+            .CountAsync(r => r.Status == ReservationStatus.Confirmed);
+
+        // 3. Zadnje 3 najnovije rezervacije (.slice(0, 3))
         var recentReservations = await adminReservationsQuery
             .AsNoTracking()
             .Include(r => r.Car)
             .Include(r => r.User)
             .OrderByDescending(r => r.CreatedAt)
-            .Take(5)
+            .Take(3)
             .ToListAsync();
+
+        // 4. Mjesečna zarada (prihodi od potvrdjenih rezervacija u tekućem mjesecu)
+        var monthlyRevenue = await adminReservationsQuery
+            .Where(r => r.Status == ReservationStatus.Confirmed && r.CreatedAt >= startOfMonth)
+            .SumAsync(r => (decimal?)r.Price) ?? 0m;
 
         return new AdminDashboardDto
         {
             TotalCars = totalCars,
             TotalReservations = totalReservations,
             PendingReservations = pendingReservations,
-            TotalEarnings = totalEarnings,
-            RecentReservations = recentReservations
+            CompletedReservations = completedReservations,
+            RecentReservations = recentReservations,
+            MonthlyRevenue = monthlyRevenue
         };
     }
 }
