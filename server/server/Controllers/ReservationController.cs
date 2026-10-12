@@ -119,4 +119,34 @@ public class ReservationController : ControllerBase
             Bookings = reservations
         });
     }
+    
+    // PATCH: api/Reservation/change-status
+    [HttpPatch("change-status")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> ChangeStatus([FromBody] ChangeReservationStatusDto dto)
+    {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+
+        var adminIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(adminIdClaim) || !int.TryParse(adminIdClaim, out int adminId))
+        {
+            return Unauthorized(new { Message = "Nevažeći identifikator korisnika u tokenu." });
+        }
+
+        var result = await _reservationService.ChangeReservationStatusAsync(dto, adminId);
+
+        if (!result.Success)
+        {
+            return BadRequest(new { Success = false, Message = result.Message });
+        }
+
+        return Ok(new
+        {
+            Success = true,
+            Message = result.Message
+        });
+    }
 }

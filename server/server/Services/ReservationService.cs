@@ -113,4 +113,35 @@ public class ReservationService : IReservationService
             .OrderByDescending(r => r.CreatedAt)
             .ToListAsync();
     }
+    
+    public async Task<(bool Success, string Message)> ChangeReservationStatusAsync(ChangeReservationStatusDto dto, int adminId)
+    {
+        try
+        {
+            // 1. Pronalaženje rezervacije u bazi
+            var reservation = await _dbContext.Reservations.FindAsync(dto.ReservationId);
+        
+            if (reservation == null)
+            {
+                return (false, "Rezervacija sa datim ID-om nije pronađena.");
+            }
+
+            // 2. Sigurnosna provjera: Da li ova rezervacija zaista pripada ovom Adminu?
+            if (reservation.AdminId != adminId)
+            {
+                return (false, "Nemate ovlaštenje da mijenjate status ove rezervacije.");
+            }
+
+            // 3. Ažuriranje statusa
+            reservation.Status = dto.Status;
+        
+            await _dbContext.SaveChangesAsync();
+
+            return (true, $"Status rezervacije je uspješno promijenjen u: {dto.Status}");
+        }
+        catch (Exception e)
+        {
+            return (false, $"Greška pri promjeni statusa: {e.Message}");
+        }
+    }
 }
