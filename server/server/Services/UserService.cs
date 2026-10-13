@@ -1,6 +1,8 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Imagekit;
+using Imagekit.Core;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using server.Data;
@@ -15,11 +17,13 @@ public class UserService : IUserService
 {
     private readonly AppDbContext _context;
     private readonly IConfiguration _configuration;
+    private readonly IImageService _imageService;
 
-    public UserService(AppDbContext context, IConfiguration configuration)
+    public UserService(AppDbContext context, IConfiguration configuration, IImageService imageService)
     {
         _context = context;
         _configuration = configuration;
+        _imageService = imageService;
     }
 
     public async Task<(bool Success, string Message, string? Token)> RegisterAsync(RegisterDto dto)
@@ -79,6 +83,41 @@ public class UserService : IUserService
         }
 
         return (true, "User found", user);
+    }
+    
+    public async Task<(bool Success, string Message, string? ImageUrl)> UpdateUserImageAsync(int userId, UpdateUserImageDto dto)
+    {
+        try
+        {
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
+            if (user == null)
+            {
+                return (false, "User does not exist", null);
+            }
+
+            if (dto.Image == null || dto.Image.Length == 0)
+            {
+                return (false, "Image file is required", null);
+            }
+
+            // Pozivamo tvoj postojeći ImageService
+            string uploadedUrl = await _imageService.UploadImageAsync(dto.Image);
+
+            if (string.IsNullOrEmpty(uploadedUrl))
+            {
+                return (false, "Failed to upload image", null);
+            }
+
+            // Upisujemo dobijeni URL u bazu
+            user.Image = uploadedUrl;
+            await _context.SaveChangesAsync();
+
+            return (true, "Profile image updated successfully", uploadedUrl);
+        }
+        catch (Exception ex)
+        {
+            return (false, $"Error uploading image: {ex.Message}", null);
+        }
     }
 
     private string GenerateToken(User user)

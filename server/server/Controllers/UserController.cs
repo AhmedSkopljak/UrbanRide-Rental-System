@@ -75,4 +75,37 @@ public class UserController : ControllerBase
             return StatusCode(500, new { success = false, message = e.Message });
         }
     }
+    
+    // PATCH: api/User/update-image
+    [Authorize]
+    [HttpPatch("update-image")]
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> UpdateUserImage([FromForm] UpdateUserImageDto dto)
+    {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+
+        // Izvlačimo ID ulogovanog korisnika iz JWT tokena
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
+        {
+            return Unauthorized(new { Message = "Nevažeći identifikator korisnika u tokenu." });
+        }
+
+        var result = await _userService.UpdateUserImageAsync(userId, dto);
+
+        if (!result.Success)
+        {
+            return BadRequest(new { Success = false, Message = result.Message });
+        }
+
+        return Ok(new
+        {
+            Success = true,
+            Message = result.Message,
+            ImageUrl = result.ImageUrl
+        });
+    }
 }
