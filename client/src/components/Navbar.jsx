@@ -1,18 +1,18 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { assets, menuLinks } from "../assets/assets.js";
-import { useLocation, Link, useNavigate } from "react-router-dom";
+import { useLocation, Link } from "react-router-dom";
+import { useAppContext } from "../context/AppContext.jsx";
 
-function Navbar({ setShowLogin }) {
+function Navbar() {
+    const { setShowLogin, user, logout, isAdmin, navigate } = useAppContext();
+
     const location = useLocation();
     const [open, setOpen] = useState(false);
-    const navigate = useNavigate();
 
-    // Zatvori mobilni meni kada se promijeni ruta
     useEffect(() => {
         setOpen(false);
     }, [location.pathname]);
 
-    // Spriječi skrolanje pozadine kada je mobilni meni otvoren
     useEffect(() => {
         if (open) {
             document.body.style.overflow = 'hidden';
@@ -34,19 +34,13 @@ function Navbar({ setShowLogin }) {
                 </h1>
             </Link>
 
-            {/* NAV LINKOVI & KONTROLE CONTEJNER */}
+            {/* NAV LINKOVI & KONTROLE */}
             <div className={`
-                /* Mobilni raspored - fiksiran na cijeli ekran */
                 fixed inset-0 h-screen w-full bg-white flex flex-col items-center justify-center gap-8 px-6 py-24 z-40 transition-all duration-300 ease-in-out
-                
-                /* Ako je otvoren prikazuje se kao flex, ako je zatvoren potpuno je HIDDEN (skriven i ne gura ekran) */
                 ${open ? "flex opacity-100 pointer-events-auto" : "hidden opacity-0 pointer-events-none"}
-                
-                /* Desktop raspored (sm: i više) - poništava mobilne stilove */
                 sm:flex sm:static sm:h-auto sm:w-auto sm:bg-transparent sm:flex-row sm:items-center sm:gap-6 md:gap-8 sm:p-0 sm:opacity-100 sm:pointer-events-auto
             `}>
 
-                {/* Linkovi */}
                 <nav className="flex flex-col sm:flex-row items-center gap-6 sm:gap-6 md:gap-8 w-full sm:w-auto text-center">
                     {menuLinks.map((link, index) => {
                         const isActive = location.pathname === link.path;
@@ -66,7 +60,6 @@ function Navbar({ setShowLogin }) {
                     })}
                 </nav>
 
-                {/* Pretraga */}
                 <div className="hidden lg:flex items-center text-sm gap-2 bg-gray-50 hover:bg-gray-100/70 border border-gray-100 px-4 py-1.5 rounded-full max-w-56 transition-all focus-within:border-primary/30 focus-within:bg-white focus-within:shadow-sm">
                     <input
                         type="text"
@@ -76,25 +69,25 @@ function Navbar({ setShowLogin }) {
                     <img src={assets.search_icon} alt="search" className="h-4 w-4 opacity-60" />
                 </div>
 
-                {/* Akcijski Dugmići */}
                 <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-5 w-full sm:w-auto mt-4 sm:mt-0">
-                    <button
-                        className="w-full sm:w-auto cursor-pointer text-sm font-bold text-gray-700 hover:text-primary transition-colors py-2 px-4 rounded-full hover:bg-gray-50 sm:hover:bg-transparent"
-                        onClick={() => navigate("/admin")}
-                    >
-                        Dashboard
-                    </button>
+                    {isAdmin && (
+                        <button
+                            className="w-full sm:w-auto cursor-pointer text-sm font-bold text-gray-700 hover:text-primary transition-colors py-2 px-4 rounded-full hover:bg-gray-50 sm:hover:bg-transparent"
+                            onClick={() => navigate("/admin")}
+                        >
+                            Admin Dashboard
+                        </button>
+                    )}
 
                     <button
-                        onClick={() => setShowLogin(true)}
+                        onClick={() => { user ? logout() : setShowLogin(true) }}
                         className="w-full sm:w-auto cursor-pointer px-6 sm:px-8 py-2.5 sm:py-2 bg-primary hover:bg-primary-dull text-sm font-semibold tracking-wide text-white rounded-full shadow-md hover:shadow-lg hover:shadow-primary/10 transition-all duration-200"
                     >
-                        Login
+                        {user ? 'Logout' : 'Login'}
                     </button>
                 </div>
             </div>
 
-            {/* HAMBURGER DUGME */}
             <button
                 className="sm:hidden cursor-pointer p-2 -mr-2 text-gray-700 hover:text-primary transition-colors z-50 relative focus:outline-none"
                 aria-label="Menu"

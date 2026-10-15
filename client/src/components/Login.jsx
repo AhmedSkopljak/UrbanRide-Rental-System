@@ -1,6 +1,10 @@
 ﻿import React, { useState } from 'react';
+import {useAppContext} from "../context/AppContext.jsx";
+import { toast } from 'react-hot-toast';
 
-function Login({ setShowLogin }) {
+function Login() {
+    const {axios, setShowLogin, setToken, navigate} = useAppContext();
+
     const [state, setState] = useState("login"); // "login" ili "register"
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
@@ -8,7 +12,27 @@ function Login({ setShowLogin }) {
 
     const onSubmitHandler = async (e) => {
         e.preventDefault();
-        // Ovdje ide poziv tvoje Login / Register logike
+        try {
+            // Dinamički endpoint zavisno od stanja: /api/user/login ili /api/user/register
+            const { data } = await axios.post(`/api/user/${state}`, {
+                ...(state === "register" && { name }), // Sadrži name samo ako je registracija
+                email,
+                password
+            });
+
+            if (data.success) {
+                setToken(data.token);
+                localStorage.setItem('token', data.token);
+                setShowLogin(false);
+                toast.success(state === "login" ? "Logged in successfully!" : "Account created successfully!");
+                navigate('/');
+            } else {
+                toast.error(data.message);
+            }
+        } catch (error) {
+            console.error(error);
+            toast.error(error.response?.data?.message || error.message);
+        }
     };
 
     return (

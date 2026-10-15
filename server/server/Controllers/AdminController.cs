@@ -52,6 +52,7 @@ public class AdminController : ControllerBase
         });
     }
 
+    [AllowAnonymous]
     [HttpGet("cars")]
     public async Task<IActionResult> GetAllCars()
     {

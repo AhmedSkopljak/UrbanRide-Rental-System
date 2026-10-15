@@ -12,14 +12,17 @@ import AddCar from "./pages/admin/AddCar.jsx";
 import ManageCars from "./pages/admin/ManageCars.jsx";
 import ManageReservations from "./pages/admin/ManageReservations.jsx";
 import Login from "./components/Login.jsx";
+import { Toaster } from "react-hot-toast"
+import {useAppContext} from "./context/AppContext.jsx";
 
 function App() {
-    const [showLogin, setShowLogin] = useState(false);
+    const {showLogin} = useAppContext();
     const isOwnerPath = useLocation().pathname.startsWith("/admin");
     return (
         <>
-            {showLogin && <Login setShowLogin={setShowLogin}/>}
-            {!isOwnerPath && <Navbar setShowLogin={setShowLogin} />}
+            <Toaster />
+            {showLogin && <Login/>}
+            {!isOwnerPath && <Navbar/>}
 
             <Routes>
                 <Route path="/" element={<Home />} />
