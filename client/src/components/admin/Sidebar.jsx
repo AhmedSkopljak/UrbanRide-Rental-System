@@ -1,15 +1,39 @@
 import React, { useState } from 'react';
 import { adminMenuLinks, assets, dummyAdminData } from "../../assets/assets.js";
 import { NavLink, useLocation } from "react-router-dom";
+import {useAppContext} from "../../context/AppContext.jsx";
+import {toast} from "react-hot-toast";
 
 function Sidebar() {
-    const user = dummyAdminData;
+    const {user, fetchUser, axios} = useAppContext();
     const location = useLocation();
     const [image, setImage] = useState('');
 
     const updateImage = async () => {
-        user.image = URL.createObjectURL(image);
-        setImage('');
+        if (!image) return;
+
+        try {
+            const formData = new FormData();
+            formData.append('image', image);
+
+            // Poziv tvoje PATCH rute na backendu
+            const { data } = await axios.patch('/api/User/update-image', formData, {
+                headers: {
+                    'Content-Type': 'multipart/form-data'
+                }
+            });
+
+            if (data.success) {
+                toast.success(data.message || 'Profile image updated successfully!');
+                await fetchUser(); // Osvježava podatke o korisniku u stanju
+                setImage(null);
+            } else {
+                toast.error(data.message || 'Failed to update image.');
+            }
+        } catch (error) {
+            console.error(error);
+            toast.error(error.response?.data?.message || 'Error updating image.');
+        }
     }
 
     return (
