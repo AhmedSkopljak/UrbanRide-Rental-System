@@ -17,23 +17,27 @@ export const AppProvider = ({ children }) => {
     const [returnDate, setReturnDate] = useState('');
     const [isAdmin, setIsAdmin] = useState(false);
     const [cars, setCars] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-    const fetchUser = async () => {
-        if (!token) return;
+    const fetchUser = async (currentToken) => {
+        const activeToken = currentToken || token;
+        if (!activeToken) {
+            setLoading(false);
+            return;
+        }
+
         try {
             const { data } = await axios.get('/api/user/data', {
                 headers: {
-                    Authorization: `Bearer ${token}`
+                    Authorization: `Bearer ${activeToken}`
                 }
             });
 
             if (data.success) {
                 setUser(data.user);
 
-                // Izvlačimo vrijednost role
                 const userRole = data.user.role !== undefined ? data.user.role : data.user.Role;
 
-                // Admin je 1 u C# enumu (ili string "Admin" / "1")
                 const checkAdmin =
                     userRole === 1 ||
                     userRole === '1' ||
@@ -49,10 +53,11 @@ export const AppProvider = ({ children }) => {
             console.error(error);
             toast.error(error.response?.data?.message || "Failed to fetch user data");
             logout();
+        } finally {
+            setLoading(false);
         }
-    }
+    };
 
-    // Fetch all cars from db
     const fetchCars = async () => {
         try {
             const { data } = await axios.get('/api/Admin/cars');
@@ -69,20 +74,26 @@ export const AppProvider = ({ children }) => {
         setIsAdmin(false);
         axios.defaults.headers.common['Authorization'] = '';
         toast.success('You have been logged out');
+        navigate('/');
     };
 
-    // useEffect to retrieve the token from localStorage
     useEffect(() => {
-        const token = localStorage.getItem('token');
-        setToken(token);
+        const storedToken = localStorage.getItem('token');
+        if (storedToken) {
+            setToken(storedToken);
+            axios.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
+            fetchUser(storedToken);
+        } else {
+            setLoading(false);
+        }
         fetchCars();
     }, []);
 
-    // useEffect to fetch user data when token is available
     useEffect(() => {
         if (token) {
+            setLoading(true);
             axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-            fetchUser();
+            fetchUser(token);
         }
     }, [token]);
 
@@ -98,6 +109,7 @@ export const AppProvider = ({ children }) => {
         setShowLogin,
         isAdmin,
         setIsAdmin,
+        loading,
         pickupDate,
         setPickupDate,
         returnDate,

@@ -1,6 +1,6 @@
-import React, {useState} from 'react';
+import React from 'react';
 import Navbar from "./components/Navbar.jsx";
-import {Route, Routes, useLocation} from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import Home from "./pages/Home.jsx";
 import Cars from "./pages/Cars.jsx";
 import CarDetails from "./pages/CarDetails.jsx";
@@ -12,32 +12,41 @@ import AddCar from "./pages/admin/AddCar.jsx";
 import ManageCars from "./pages/admin/ManageCars.jsx";
 import ManageReservations from "./pages/admin/ManageReservations.jsx";
 import Login from "./components/Login.jsx";
-import { Toaster } from "react-hot-toast"
-import {useAppContext} from "./context/AppContext.jsx";
+import { Toaster } from "react-hot-toast";
+import { useAppContext } from "./context/AppContext.jsx";
+import { AdminOnlyRoute, PublicAndUserRoute } from "./components/RouteGuards.jsx";
 
 function App() {
-    const {showLogin} = useAppContext();
-    const isOwnerPath = useLocation().pathname.startsWith("/admin");
+    const { showLogin, isAdmin } = useAppContext();
+    const isAdminPath = useLocation().pathname.startsWith("/admin");
+
     return (
         <>
             <Toaster />
-            {showLogin && <Login/>}
-            {!isOwnerPath && <Navbar/>}
+            {showLogin && <Login />}
+            {!isAdminPath && !isAdmin && <Navbar />}
 
             <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/cars" element={<Cars />} />
-                <Route path="/car-details/:id" element={<CarDetails />} />
-                <Route path="/my-reservations" element={<MyReservations />} />
-                <Route path="/admin" element={<Layout/>}>
-                    <Route index element={<Dashboard />} />
-                    <Route path="add-car" element={<AddCar />} />
-                    <Route path="manage-cars" element={<ManageCars />} />
-                    <Route path="manage-reservations" element={<ManageReservations />} />
+                {/* Javne i korisničke rute (Admin se automatski prebacuje na /admin) */}
+                <Route element={<PublicAndUserRoute />}>
+                    <Route path="/" element={<Home />} />
+                    <Route path="/cars" element={<Cars />} />
+                    <Route path="/car-details/:id" element={<CarDetails />} />
+                    <Route path="/my-reservations" element={<MyReservations />} />
+                </Route>
+
+                {/* Admin rute (Gosti i obični korisnici se automatski prebacuju na /) */}
+                <Route element={<AdminOnlyRoute />}>
+                    <Route path="/admin" element={<Layout />}>
+                        <Route index element={<Dashboard />} />
+                        <Route path="add-car" element={<AddCar />} />
+                        <Route path="manage-cars" element={<ManageCars />} />
+                        <Route path="manage-reservations" element={<ManageReservations />} />
+                    </Route>
                 </Route>
             </Routes>
 
-            {!isOwnerPath && <Footer />}
+            {!isAdminPath && !isAdmin && <Footer />}
         </>
     );
 }

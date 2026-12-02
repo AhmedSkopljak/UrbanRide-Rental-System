@@ -70,15 +70,6 @@ function Navbar() {
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-5 w-full sm:w-auto mt-4 sm:mt-0">
-                    {isAdmin && (
-                        <button
-                            className="w-full sm:w-auto cursor-pointer text-sm font-bold text-gray-700 hover:text-primary transition-colors py-2 px-4 rounded-full hover:bg-gray-50 sm:hover:bg-transparent"
-                            onClick={() => navigate("/admin")}
-                        >
-                            Admin Dashboard
-                        </button>
-                    )}
-
                     <button
                         onClick={() => { user ? logout() : setShowLogin(true) }}
                         className="w-full sm:w-auto cursor-pointer px-6 sm:px-8 py-2.5 sm:py-2 bg-primary hover:bg-primary-dull text-sm font-semibold tracking-wide text-white rounded-full shadow-md hover:shadow-lg hover:shadow-primary/10 transition-all duration-200"
