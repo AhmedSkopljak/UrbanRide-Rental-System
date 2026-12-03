@@ -1,9 +1,11 @@
 ﻿import React, { useEffect, useState } from 'react';
-import { assets, dummyDashboardData } from "../../assets/assets.js";
+import { assets } from "../../assets/assets.js";
 import Title from "../../components/admin/Title.jsx";
+import { useAppContext } from "../../context/AppContext.jsx";
+import { toast } from "react-hot-toast";
 
 function Dashboard() {
-    const currency = import.meta.env.VITE_CURRENCY;
+    const { axios, isAdmin, currency } = useAppContext();
 
     const [data, setData] = useState({
         totalCars: 0,
@@ -37,9 +39,34 @@ function Dashboard() {
         }
     ];
 
+    const fetchDashboardData = async () => {
+        try {
+            const { data: response } = await axios.get('/api/Admin/dashboard');
+
+            if (response.success) {
+                const stats = response.dashboardData || response.data || response;
+                setData({
+                    totalCars: stats.totalCars ?? stats.TotalCars ?? 0,
+                    totalReservations: stats.totalReservations ?? stats.TotalReservations ?? 0,
+                    pendingReservations: stats.pendingReservations ?? stats.PendingReservations ?? 0,
+                    completedReservations: stats.completedReservations ?? stats.CompletedReservations ?? 0,
+                    recentReservations: stats.recentReservations ?? stats.RecentReservations ?? [],
+                    monthlyRevenue: stats.monthlyRevenue ?? stats.MonthlyRevenue ?? 0
+                });
+            } else {
+                toast.error(response.message || "Failed to load dashboard data");
+            }
+        } catch (error) {
+            console.error(error);
+            toast.error(error.response?.data?.message || "Error fetching dashboard data");
+        }
+    };
+
     useEffect(() => {
-        setData(dummyDashboardData);
-    }, []);
+        if (isAdmin) {
+            fetchDashboardData();
+        }
+    }, [isAdmin]);
 
     return (
         <div className="px-6 py-10 md:px-12 flex-1 max-w-7xl mx-auto text-sm">
@@ -77,36 +104,51 @@ function Dashboard() {
                     </div>
 
                     <div className="divide-y divide-slate-50">
-                        {data.recentReservations.map((reservation, index) => (
-                            <div key={index} className="py-3.5 first:pt-1 last:pb-1 flex items-center justify-between gap-4">
-                                <div className="flex items-center gap-3.5">
-                                    <div className="hidden sm:flex items-center justify-center size-10 rounded-xl bg-slate-50 border border-slate-100/60 shrink-0">
-                                        <img src={assets.listIconColored} className="h-4 h-4 opacity-70" alt="" />
-                                    </div>
-                                    <div>
-                                        <p className="font-semibold text-slate-800 tracking-tight">
-                                            {reservation.car.brand} {reservation.car.model}
-                                        </p>
-                                        <p className="text-xs text-slate-400 font-medium mt-0.5">
-                                            {reservation.createdAt.split('T')[0]}
-                                        </p>
-                                    </div>
-                                </div>
+                        {data.recentReservations.map((reservation, index) => {
+                            // Pretvara i broj (enum) i string u čitljiv tekst
+                            const getStatusLabel = (status) => {
+                                if (status === 1 || String(status).toLowerCase() === 'confirmed') return 'Confirmed';
+                                if (status === 2 || String(status).toLowerCase() === 'cancelled') return 'Cancelled';
+                                return 'Pending'; // 0 ili 'pending'
+                            };
 
-                                <div className="flex items-center gap-3 text-right">
-                                    <span className="font-semibold text-slate-900">
-                                        {currency}{reservation.price}
-                                    </span>
-                                    <span className={`px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-md ${
-                                        reservation.status === 'confirmed'
-                                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-100/60'
-                                            : 'bg-amber-50 text-amber-700 border border-amber-100/60'
-                                    }`}>
-                                        {reservation.status}
-                                    </span>
+                            const statusLabel = getStatusLabel(reservation.status);
+                            const isConfirmed = statusLabel === 'Confirmed';
+                            const isCancelled = statusLabel === 'Cancelled';
+
+                            return (
+                                <div key={reservation.id || index} className="py-3.5 first:pt-1 last:pb-1 flex items-center justify-between gap-4">
+                                    <div className="flex items-center gap-3.5">
+                                        <div className="hidden sm:flex items-center justify-center size-10 rounded-xl bg-slate-50 border border-slate-100/60 shrink-0">
+                                            <img src={assets.listIconColored} className="h-4 w-4 opacity-70" alt="" />
+                                        </div>
+                                        <div>
+                                            <p className="font-semibold text-slate-800 tracking-tight">
+                                                {reservation.car?.brand} {reservation.car?.model}
+                                            </p>
+                                            <p className="text-xs text-slate-400 font-medium mt-0.5">
+                                                {reservation.createdAt?.split('T')[0]}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-3 text-right">
+                                        <span className="font-semibold text-slate-900">
+                                            {currency}{reservation.price}
+                                        </span>
+                                        <span className={`px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-md ${
+                                            isConfirmed
+                                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-100/60'
+                                                : isCancelled
+                                                    ? 'bg-rose-50 text-rose-700 border border-rose-100/60'
+                                                    : 'bg-amber-50 text-amber-700 border border-amber-100/60'
+                                        }`}>
+                                            {statusLabel}
+                                        </span>
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 </div>
 
