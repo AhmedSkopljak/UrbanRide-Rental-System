@@ -10,7 +10,7 @@ namespace server.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-//[Authorize(Roles = "Admin")] // <-- Samo ulogovani Admini imaju pristup!
+[Authorize(Roles = "Admin")] // <-- Samo ulogovani Admini imaju pristup!
 public class AdminController : ControllerBase
 {
     private readonly IAdminService _adminService;

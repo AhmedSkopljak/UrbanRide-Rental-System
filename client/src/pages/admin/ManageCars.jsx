@@ -1,9 +1,10 @@
-﻿import React, { useEffect, useState } from 'react';
+﻿import React, {useContext, useEffect, useState} from 'react';
 import { dummyCarData } from "../../assets/assets.js";
 import Title from "../../components/admin/Title.jsx";
+import {useAppContext} from "../../context/AppContext.jsx";
 
 function ManageCars() {
-    const currency = import.meta.env.VITE_CURRENCY;
+    const {currency, axios, isAdmin} = useAppContext();
     const [cars, setCars] = useState([]);
 
     const fetchCars = async () => {
