@@ -1,25 +1,23 @@
 ﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using server.Data;
 using server.DTOs;
 using server.Interfaces;
-using server.Models;
 
 namespace server.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "Admin")] // <-- Samo ulogovani Admini imaju pristup!
+[Authorize(Roles = "Admin")] // Samo ulogovani Admini imaju pristup
 public class AdminController : ControllerBase
 {
     private readonly IAdminService _adminService;
 
     public AdminController(IAdminService adminService)
     {
-        _adminService = adminService;   
+        _adminService = adminService;
     }
-    
+
     [HttpPost("add-car")]
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> AddCar([FromForm] CreateCarDto carDto)
@@ -29,37 +27,45 @@ public class AdminController : ControllerBase
             return BadRequest(ModelState);
         }
 
-        // Izvlačimo AdminId iz JWT tokena
         var adminIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        
+
         if (string.IsNullOrEmpty(adminIdClaim) || !int.TryParse(adminIdClaim, out int adminId))
         {
-            return Unauthorized(new { Message = "Nevažeći identifikator korisnika u tokenu." });
+            return Unauthorized(new { Success = false, Message = "Nevažeći identifikator korisnika u tokenu." });
         }
 
-        // Sva teška logika se dešava u AdminServisu
         var result = await _adminService.AddCarAsync(carDto, adminId);
 
         if (!result.Success)
         {
-            return BadRequest(new { Message = result.Message });
+            return BadRequest(new { Success = false, Message = result.Message });
         }
 
         return Ok(new
         {
+            Success = true,
             Message = result.Message,
             Car = result.car
         });
     }
 
+    // Javni endpoint za obične korisnike — vraća isključivo dostupna (IsAvailable == true) vozila
     [AllowAnonymous]
+    [HttpGet("available-cars")]
+    public async Task<IActionResult> GetAvailableCars()
+    {
+        var cars = await _adminService.GetAvailableCarsAsync();
+        return Ok(new { Success = true, Count = cars.Count, Cars = cars });
+    }
+
+    // Admin endpoint — vraća sva vozila (uključujući Unavailable) za ManageCars stranicu
     [HttpGet("cars")]
     public async Task<IActionResult> GetAllCars()
     {
         var cars = await _adminService.GetAllCarsAsync();
-        return Ok(new {Success = true, Count = cars.Count, Cars = cars});
+        return Ok(new { Success = true, Count = cars.Count, Cars = cars });
     }
-    
+
     [HttpPatch("toggle-availability/{id}")]
     public async Task<IActionResult> ToggleCarAvailability(int id)
     {
@@ -67,7 +73,7 @@ public class AdminController : ControllerBase
 
         if (!result.Success)
         {
-            return NotFound(new { Message = result.Message });
+            return NotFound(new { Success = false, Message = result.Message });
         }
 
         return Ok(new
@@ -78,6 +84,29 @@ public class AdminController : ControllerBase
         });
     }
 
+    [HttpPut("update-car/{id}")]
+    public async Task<IActionResult> UpdateCar(int id, [FromBody] UpdateCarDto carDto)
+    {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+
+        var result = await _adminService.UpdateCarAsync(id, carDto);
+
+        if (!result.Success)
+        {
+            return NotFound(new { Success = false, Message = result.Message });
+        }
+
+        return Ok(new
+        {
+            Success = true,
+            Message = result.Message,
+            Car = result.car
+        });
+    }
+
     [HttpDelete("delete-car/{id}")]
     public async Task<IActionResult> DeleteCar(int id)
     {
@@ -85,27 +114,21 @@ public class AdminController : ControllerBase
 
         if (!result.Success)
         {
-            return NotFound(new { Message = result.Message });
+            return BadRequest(new { Success = false, Message = result.Message });
         }
-        
+
         return Ok(new
         {
             Success = true,
             Message = result.Message
         });
     }
-    
-    // GET: api/Admin/dashboard
+
+    // GET: api/Admin/dashboard — globalna statistika za sve admine
     [HttpGet("dashboard")]
     public async Task<IActionResult> GetDashboardData()
     {
-        var adminIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (string.IsNullOrEmpty(adminIdClaim) || !int.TryParse(adminIdClaim, out int adminId))
-        {
-            return Unauthorized(new { Message = "Neispravan korisnički identifikator u tokenu." });
-        }
-
-        var dashboardData = await _adminService.GetDashboardDataAsync(adminId);
+        var dashboardData = await _adminService.GetDashboardDataAsync();
 
         return Ok(new
         {
@@ -113,5 +136,4 @@ public class AdminController : ControllerBase
             Data = dashboardData
         });
     }
-    
 }

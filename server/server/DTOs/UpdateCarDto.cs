@@ -1,0 +1,46 @@
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace server.DTOs;
+
+public class UpdateCarDto
+{
+    [Required(ErrorMessage = "Brand is required.")]
+    [StringLength(50, MinimumLength = 2, ErrorMessage = "Brand must be between 2 and 50 characters.")]
+    public string Brand { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Model is required.")]
+    [StringLength(50, MinimumLength = 1, ErrorMessage = "Model must be between 1 and 50 characters.")]
+    public string Model { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Year is required.")]
+    [Range(1990, 2027, ErrorMessage = "Year must be between 1990 and 2027.")]
+    public int Year { get; set; }
+
+    [Required(ErrorMessage = "Category is required.")]
+    [RegularExpression("^(Sedan|SUV|Van)$", ErrorMessage = "Category must be Sedan, SUV, or Van.")]
+    public string Category { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Seating capacity is required.")]
+    [Range(1, 15, ErrorMessage = "Seating capacity must be between 1 and 15.")]
+    public int SeatingCapacity { get; set; }
+
+    [Required(ErrorMessage = "Fuel type is required.")]
+    [RegularExpression("^(Gas|Diesel|Petrol|Electric|Hybrid)$", ErrorMessage = "Invalid fuel type.")]
+    public string FuelType { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Transmission is required.")]
+    [RegularExpression("^(Automatic|Manual|Semi-automatic)$", ErrorMessage = "Invalid transmission type.")]
+    public string Transmission { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Daily price is required.")]
+    [Range(1, 10000, ErrorMessage = "Daily price must be between 1 and 10,000.")]
+    public decimal PricePerDay { get; set; }
+
+    [Required(ErrorMessage = "Location is required.")]
+    [StringLength(100, MinimumLength = 2, ErrorMessage = "Location must be between 2 and 100 characters.")]
+    public string Location { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Description is required.")]
+    [StringLength(1000, MinimumLength = 10, ErrorMessage = "Description must be between 10 and 1000 characters.")]
+    public string Description { get; set; } = string.Empty;
+}

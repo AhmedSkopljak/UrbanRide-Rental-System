@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using server.Data;
 using server.DTOs;
 using server.Interfaces;
@@ -18,7 +17,7 @@ public class AdminService : IAdminService
         _dbContext = dbContext;
         _imageService = imageService;
     }
-    
+
     public async Task<(bool Success, string Message, Car? car)> AddCarAsync(CreateCarDto dto, int adminId)
     {
         try
@@ -38,9 +37,10 @@ public class AdminService : IAdminService
                 PricePerDay = dto.PricePerDay,
                 Location = dto.Location,
                 Description = dto.Description,
-                Image = imageUrl
+                Image = imageUrl,
+                IsAvailable = true
             };
-            
+
             _dbContext.Cars.Add(car);
             await _dbContext.SaveChangesAsync();
 
@@ -56,6 +56,17 @@ public class AdminService : IAdminService
         }
     }
 
+    // Za obične korisnike — vraća isključivo dostupna vozila
+    public async Task<List<Car>> GetAvailableCarsAsync()
+    {
+        return await _dbContext.Cars
+            .AsNoTracking()
+            .Where(c => c.IsAvailable)
+            .OrderByDescending(c => c.Id)
+            .ToListAsync();
+    }
+
+    // Za Admin panel — vraća sva vozila (uključujući Unavailable)
     public async Task<List<Car>> GetAllCarsAsync()
     {
         return await _dbContext.Cars
@@ -71,13 +82,12 @@ public class AdminService : IAdminService
             var car = await _dbContext.Cars.FindAsync(carId);
             if (car == null)
             {
-                return (false, "Automobil nije pronadjen.", null);
+                return (false, "Automobil nije pronađen.", null);
             }
-            
+
             car.IsAvailable = !car.IsAvailable;
-            _dbContext.Cars.Update(car);
             await _dbContext.SaveChangesAsync();
-            
+
             string statusText = car.IsAvailable ? "dostupan" : "nedostupan";
             return (true, $"Automobil je sada {statusText}.", car.IsAvailable);
         }
@@ -92,45 +102,47 @@ public class AdminService : IAdminService
         try
         {
             var car = await _dbContext.Cars.FindAsync(carId);
-
             if (car == null)
             {
-                return (false, "Automobil nije pronadjen.");
+                return (false, "Automobil nije pronađen.");
             }
+
+            var hasActiveReservations = await _dbContext.Reservations
+                .AnyAsync(r => r.CarId == carId && r.Status != ReservationStatus.Cancelled);
+
+            if (hasActiveReservations)
+            {
+                return (false, "Nije moguće obrisati vozilo koje ima aktivne ili potvrđene rezervacije. Označite ga kao nedostupno.");
+            }
+
             _dbContext.Cars.Remove(car);
             await _dbContext.SaveChangesAsync();
 
-            return (true, "Automobil je uspjesno obrisan.");
+            return (true, "Automobil je uspješno obrisan.");
         }
         catch (Exception e)
         {
-            return (false, $"Greska pri brisanju automobila : {e.Message}");
+            return (false, $"Greška pri brisanju automobila: {e.Message}");
         }
     }
-    
-    public async Task<AdminDashboardDto> GetDashboardDataAsync(int adminId)
+
+    // Globalna statistika — svi admini dijele iste podatke
+    public async Task<AdminDashboardDto> GetDashboardDataAsync()
     {
         var now = DateTime.UtcNow;
         var startOfMonth = new DateTime(now.Year, now.Month, 1);
 
-        // 1. Ukupan broj auta koje posjeduje ovaj admin
-        var totalCars = await _dbContext.Cars
-            .CountAsync(c => c.AdminId == adminId);
+        var totalCars = await _dbContext.Cars.CountAsync();
 
-        // 2. Query za sve rezervacije vozila ovog admina
-        var adminReservationsQuery = _dbContext.Reservations
-            .Where(r => r.AdminId == adminId);
+        var totalReservations = await _dbContext.Reservations.CountAsync();
 
-        var totalReservations = await adminReservationsQuery.CountAsync();
-
-        var pendingReservations = await adminReservationsQuery
+        var pendingReservations = await _dbContext.Reservations
             .CountAsync(r => r.Status == ReservationStatus.Pending);
 
-        var completedReservations = await adminReservationsQuery
+        var completedReservations = await _dbContext.Reservations
             .CountAsync(r => r.Status == ReservationStatus.Confirmed);
 
-        // 3. Zadnje 3 najnovije rezervacije (.slice(0, 3))
-        var recentReservations = await adminReservationsQuery
+        var recentReservations = await _dbContext.Reservations
             .AsNoTracking()
             .Include(r => r.Car)
             .Include(r => r.User)
@@ -138,8 +150,7 @@ public class AdminService : IAdminService
             .Take(3)
             .ToListAsync();
 
-        // 4. Mjesečna zarada (prihodi od potvrdjenih rezervacija u tekućem mjesecu)
-        var monthlyRevenue = await adminReservationsQuery
+        var monthlyRevenue = await _dbContext.Reservations
             .Where(r => r.Status == ReservationStatus.Confirmed && r.CreatedAt >= startOfMonth)
             .SumAsync(r => (decimal?)r.Price) ?? 0m;
 
@@ -152,5 +163,36 @@ public class AdminService : IAdminService
             RecentReservations = recentReservations,
             MonthlyRevenue = monthlyRevenue
         };
+    }
+
+    public async Task<(bool Success, string Message, Car? car)> UpdateCarAsync(int id, UpdateCarDto carDto)
+    {
+        try
+        {
+            var car = await _dbContext.Cars.FindAsync(id);
+            if (car == null)
+            {
+                return (false, "Vozilo nije pronađeno.", null);
+            }
+
+            car.Brand = carDto.Brand;
+            car.Model = carDto.Model;
+            car.Year = carDto.Year;
+            car.Category = carDto.Category;
+            car.SeatingCapacity = carDto.SeatingCapacity;
+            car.FuelType = carDto.FuelType;
+            car.Transmission = carDto.Transmission;
+            car.PricePerDay = carDto.PricePerDay;
+            car.Location = carDto.Location;
+            car.Description = carDto.Description;
+
+            await _dbContext.SaveChangesAsync();
+
+            return (true, "Vozilo uspješno ažurirano.", car);
+        }
+        catch (Exception e)
+        {
+            return (false, $"Greška pri ažuriranju vozila: {e.Message}", null);
+        }
     }
 }

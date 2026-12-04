@@ -60,8 +60,8 @@ export const AppProvider = ({ children }) => {
 
     const fetchCars = async () => {
         try {
-            const { data } = await axios.get('/api/Admin/cars');
-            data.success ? setCars(data.cars || data.Cars) : toast.error(data.message);
+            const { data } = await axios.get('/api/Admin/available-cars');
+            data.success ? setCars(data.cars || data.Cars || []) : toast.error(data.message);
         } catch (error) {
             toast.error(error.response?.data?.message || error.message);
         }
