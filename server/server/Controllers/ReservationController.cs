@@ -104,13 +104,7 @@ public class ReservationController : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetAdminReservations()
     {
-        var adminIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (string.IsNullOrEmpty(adminIdClaim) || !int.TryParse(adminIdClaim, out int adminId))
-        {
-            return Unauthorized(new { Message = "Nevažeći identifikator korisnika u tokenu." });
-        }
-
-        var reservations = await _reservationService.GetAdminReservationsAsync(adminId);
+        var reservations = await _reservationService.GetAllReservationsAsync();
 
         return Ok(new
         {
@@ -119,7 +113,7 @@ public class ReservationController : ControllerBase
             Bookings = reservations
         });
     }
-    
+
     // PATCH: api/Reservation/change-status
     [HttpPatch("change-status")]
     [Authorize(Roles = "Admin")]
@@ -130,13 +124,7 @@ public class ReservationController : ControllerBase
             return BadRequest(ModelState);
         }
 
-        var adminIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (string.IsNullOrEmpty(adminIdClaim) || !int.TryParse(adminIdClaim, out int adminId))
-        {
-            return Unauthorized(new { Message = "Nevažeći identifikator korisnika u tokenu." });
-        }
-
-        var result = await _reservationService.ChangeReservationStatusAsync(dto, adminId);
+        var result = await _reservationService.ChangeReservationStatusAsync(dto);
 
         if (!result.Success)
         {

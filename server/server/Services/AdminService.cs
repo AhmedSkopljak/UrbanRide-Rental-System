@@ -107,12 +107,18 @@ public class AdminService : IAdminService
                 return (false, "Automobil nije pronađen.");
             }
 
+            // Blokira brisanje samo ako postoje aktivne ili potvrđene rezervacije koje još nisu završene
             var hasActiveReservations = await _dbContext.Reservations
-                .AnyAsync(r => r.CarId == carId && r.Status != ReservationStatus.Cancelled);
+                .AnyAsync(r => r.CarId == carId &&
+                              (r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Confirmed));
 
             if (hasActiveReservations)
             {
-                return (false, "Nije moguće obrisati vozilo koje ima aktivne ili potvrđene rezervacije. Označite ga kao nedostupno.");
+                var hint = car.IsAvailable
+                    ? "Označite ga kao nedostupno kako ga novi korisnici ne bi mogli rezervisati."
+                    : "Vozilo je već označeno kao nedostupno pa ga novi korisnici ne mogu rezervisati.";
+
+                return (false, $"Nije moguće obrisati vozilo koje ima aktivne ili potvrđene rezervacije. {hint}");
             }
 
             _dbContext.Cars.Remove(car);
@@ -132,6 +138,15 @@ public class AdminService : IAdminService
         var now = DateTime.UtcNow;
         var startOfMonth = new DateTime(now.Year, now.Month, 1);
 
+        // Sinhronizacija isteklih rezervacija prije izračuna statistike
+        await _dbContext.Reservations
+            .Where(r => r.Status == ReservationStatus.Confirmed && r.ReturnDate < now)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, ReservationStatus.Completed));
+
+        await _dbContext.Reservations
+            .Where(r => r.Status == ReservationStatus.Pending && r.PickupDate < now)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, ReservationStatus.Cancelled));
+
         var totalCars = await _dbContext.Cars.CountAsync();
 
         var totalReservations = await _dbContext.Reservations.CountAsync();
@@ -140,7 +155,7 @@ public class AdminService : IAdminService
             .CountAsync(r => r.Status == ReservationStatus.Pending);
 
         var completedReservations = await _dbContext.Reservations
-            .CountAsync(r => r.Status == ReservationStatus.Confirmed);
+            .CountAsync(r => r.Status == ReservationStatus.Confirmed || r.Status == ReservationStatus.Completed);
 
         var recentReservations = await _dbContext.Reservations
             .AsNoTracking()
@@ -151,7 +166,8 @@ public class AdminService : IAdminService
             .ToListAsync();
 
         var monthlyRevenue = await _dbContext.Reservations
-            .Where(r => r.Status == ReservationStatus.Confirmed && r.CreatedAt >= startOfMonth)
+            .Where(r => (r.Status == ReservationStatus.Confirmed || r.Status == ReservationStatus.Completed)
+                        && r.CreatedAt >= startOfMonth)
             .SumAsync(r => (decimal?)r.Price) ?? 0m;
 
         return new AdminDashboardDto
