@@ -1,28 +1,37 @@
 ﻿import React from 'react';
 import Title from "./Title.jsx";
-import {assets, dummyCarData} from '../assets/assets.js'
+import { assets } from '../assets/assets.js';
 import CarCard from "./CarCard.jsx";
-import {useNavigate} from 'react-router-dom'
+import { useNavigate } from 'react-router-dom';
+import { useAppContext } from '../context/AppContext.jsx';
 
 function FeaturedSection() {
-    const navigate = useNavigate()
+    const navigate = useNavigate();
+    const { cars } = useAppContext();
+
     return (
-        <div className={"flex flex-col items-center py-24 px-6 md:px-16 lg:px-24 xl:px-32"}>
+        <div className="flex flex-col items-center py-24 px-6 md:px-16 lg:px-24 xl:px-32">
             <div>
-                <Title title={'Featured Vehicles'}
-                       subTitle={'Our best models, ready for your next adventure'}
-                >
-                </Title>
+                <Title
+                    title="Featured Vehicles"
+                    subTitle="Our best models, ready for your next adventure"
+                />
             </div>
-            <div className={"grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 mt-18"}>
-                {
-                    dummyCarData.slice(0,6).map((car) => (
-                        <div key={car._id}>
+
+            {cars.length === 0 ? (
+                <p className="mt-14 text-sm text-slate-400 font-medium">
+                    No available vehicles at the moment. Check back soon!
+                </p>
+            ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 mt-18 w-full">
+                    {cars.slice(0, 6).map((car) => (
+                        <div key={car.id ?? car._id}>
                             <CarCard car={car} />
                         </div>
-                    ))
-                }
-            </div>
+                    ))}
+                </div>
+            )}
+
             <button
                 onClick={() => {
                     navigate("/cars");
