@@ -9,7 +9,7 @@ namespace server.Services;
 
 public class ReservationService : IReservationService
 {
-private readonly AppDbContext _dbContext;
+    private readonly AppDbContext _dbContext;
 
     public ReservationService(AppDbContext dbContext)
     {
@@ -34,6 +34,8 @@ private readonly AppDbContext _dbContext;
 
     public async Task<List<Car>> CheckAvailabilityAsync(CheckAvailabilityDto dto)
     {
+        await SyncExpiredReservationsAsync();
+
         var busyCarIds = await _dbContext.Reservations
             .Where(r => r.Status != ReservationStatus.Cancelled
                      && r.Status != ReservationStatus.NoShow
@@ -49,6 +51,30 @@ private readonly AppDbContext _dbContext;
                         c.Location.ToLower() == dto.Location.ToLower() &&
                         !busyCarIds.Contains(c.Id))
             .ToListAsync();
+    }
+
+    // Vraća zauzete termine za kalendar na stranici detalja vozila
+    public async Task<List<object>> GetBookedDatesAsync(int carId)
+    {
+        await SyncExpiredReservationsAsync();
+
+        var today = DateTime.UtcNow.Date;
+
+        var bookedRanges = await _dbContext.Reservations
+            .AsNoTracking()
+            .Where(r => r.CarId == carId
+                     && r.Status != ReservationStatus.Cancelled
+                     && r.Status != ReservationStatus.NoShow
+                     && r.ReturnDate.Date >= today)
+            .OrderBy(r => r.PickupDate)
+            .Select(r => new
+            {
+                pickupDate = r.PickupDate.ToString("yyyy-MM-dd"),
+                returnDate = r.ReturnDate.ToString("yyyy-MM-dd")
+            })
+            .ToListAsync();
+
+        return bookedRanges.Cast<object>().ToList();
     }
 
     public async Task<(bool Success, string Message, Reservation? Reservation)> CreateReservationAsync(CreateReservationDto dto, int userId)
@@ -168,6 +194,35 @@ private readonly AppDbContext _dbContext;
         catch (Exception e)
         {
             return (false, $"Greška pri promjeni statusa: {e.Message}");
+        }
+    }
+
+    // Otkazivanje rezervacije od strane korisnika
+    public async Task<(bool Success, string Message)> CancelUserReservationAsync(int reservationId, int userId)
+    {
+        try
+        {
+            var reservation = await _dbContext.Reservations
+                .FirstOrDefaultAsync(r => r.Id == reservationId && r.UserId == userId);
+
+            if (reservation == null)
+            {
+                return (false, "Rezervacija nije pronađena.");
+            }
+
+            if (reservation.Status is not (ReservationStatus.Pending or ReservationStatus.Confirmed))
+            {
+                return (false, $"Rezervaciju sa statusom '{reservation.Status}' nije moguće otkazati.");
+            }
+
+            reservation.Status = ReservationStatus.Cancelled;
+            await _dbContext.SaveChangesAsync();
+
+            return (true, "Rezervacija je uspješno otkazana.");
+        }
+        catch (Exception e)
+        {
+            return (false, $"Greška pri otkazivanju rezervacije: {e.Message}");
         }
     }
 }

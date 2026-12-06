@@ -16,7 +16,32 @@ public class ReservationController : ControllerBase
     {
         _reservationService = reservationService;
     }
-    
+
+    // GET: api/Reservation/booked-dates/{carId}
+    [HttpGet("booked-dates/{carId:int}")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetBookedDates(int carId)
+    {
+        try
+        {
+            var bookedDates = await _reservationService.GetBookedDatesAsync(carId);
+            return Ok(new
+            {
+                Success = true,
+                BookedDates = bookedDates
+            });
+        }
+        catch (Exception e)
+        {
+            return StatusCode(500, new
+            {
+                Success = false,
+                Message = "Greška pri dohvaćanju zauzetih termina.",
+                Detail = e.Message
+            });
+        }
+    }
+
     // POST: api/Reservation/check-availability
     [HttpPost("check-availability")]
     public async Task<IActionResult> CheckAvailability([FromBody] CheckAvailabilityDto dto)
@@ -38,15 +63,15 @@ public class ReservationController : ControllerBase
         }
         catch (Exception e)
         {
-            return StatusCode(500, new 
-            { 
-                Success = false, 
-                Message = "Greška pri provjeri dostupnosti automobila.", 
-                Detail = e.Message 
+            return StatusCode(500, new
+            {
+                Success = false,
+                Message = "Greška pri provjeri dostupnosti automobila.",
+                Detail = e.Message
             });
         }
     }
-    
+
     // POST: api/Reservation/create
     [HttpPost("create")]
     [Authorize(Roles = "User")]
@@ -56,7 +81,7 @@ public class ReservationController : ControllerBase
         {
             return BadRequest(ModelState);
         }
-        
+
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
         {
@@ -69,7 +94,7 @@ public class ReservationController : ControllerBase
         {
             return BadRequest(new { Success = false, Message = result.Message });
         }
-        
+
         return Ok(new
         {
             Success = true,
@@ -77,7 +102,7 @@ public class ReservationController : ControllerBase
             Reservation = result.Reservation
         });
     }
-    
+
     // GET: api/Reservation/my-reservations
     [HttpGet("my-reservations")]
     [Authorize(Roles = "User")]
@@ -98,7 +123,32 @@ public class ReservationController : ControllerBase
             Reservations = reservations
         });
     }
-    
+
+    // PATCH: api/Reservation/cancel/{reservationId}
+    [HttpPatch("cancel/{reservationId:int}")]
+    [Authorize(Roles = "User")]
+    public async Task<IActionResult> CancelReservation(int reservationId)
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
+        {
+            return Unauthorized(new { Message = "Nevažeći identifikator korisnika u tokenu." });
+        }
+
+        var result = await _reservationService.CancelUserReservationAsync(reservationId, userId);
+
+        if (!result.Success)
+        {
+            return BadRequest(new { Success = false, Message = result.Message });
+        }
+
+        return Ok(new
+        {
+            Success = true,
+            Message = result.Message
+        });
+    }
+
     // GET: api/Reservation/admin-reservations
     [HttpGet("admin-reservations")]
     [Authorize(Roles = "Admin")]

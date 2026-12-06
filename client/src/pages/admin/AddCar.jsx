@@ -1,8 +1,22 @@
 ﻿import React, { useState } from 'react';
 import Title from "../../components/admin/Title.jsx";
+import CarFormFields from "../../components/CarFormFields.jsx";
 import { assets } from "../../assets/assets.js";
 import { useAppContext } from "../../context/AppContext.jsx";
 import { toast } from "react-hot-toast";
+
+const INITIAL_CAR_STATE = {
+    brand: '',
+    model: '',
+    year: '',
+    pricePerDay: '',
+    category: '',
+    transmission: '',
+    fuelType: '',
+    seatingCapacity: '',
+    location: '',
+    description: '',
+};
 
 function AddCar() {
     const { axios, currency, fetchCars } = useAppContext();
@@ -10,22 +24,9 @@ function AddCar() {
     const [image, setImage] = useState(null);
     const [isLoading, setIsLoading] = useState(false);
     const [errors, setErrors] = useState({});
+    const [car, setCar] = useState(INITIAL_CAR_STATE);
 
-    const [car, setCar] = useState({
-        brand: '',
-        model: '',
-        year: '',
-        pricePerDay: '',
-        category: '',
-        transmission: '',
-        fuel_type: '',
-        seating_capacity: '',
-        location: '',
-        description: '',
-    });
-
-    const handleChange = (field, value) => {
-        setCar(prev => ({ ...prev, [field]: value }));
+    const clearFieldError = (field) => {
         if (errors[field]) {
             setErrors(prev => {
                 const updated = { ...prev };
@@ -35,24 +36,22 @@ function AddCar() {
         }
     };
 
+    const handleChange = (field, value) => {
+        setCar(prev => ({ ...prev, [field]: value }));
+        clearFieldError(field);
+    };
+
     const handleImageChange = (file) => {
         if (!file) return;
         setImage(file);
-        if (errors.image) {
-            setErrors(prev => {
-                const updated = { ...prev };
-                delete updated.image;
-                return updated;
-            });
-        }
+        clearFieldError('image');
     };
 
     const validateForm = () => {
         const newErrors = {};
         const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-        const maxFileSize = 5 * 1024 * 1024; // 5MB
+        const maxFileSize = 5 * 1024 * 1024;
 
-        // Slika
         if (!image) {
             newErrors.image = "Vehicle photo is required.";
         } else if (!allowedTypes.includes(image.type.toLowerCase())) {
@@ -61,7 +60,6 @@ function AddCar() {
             newErrors.image = "Image size cannot exceed 5MB.";
         }
 
-        // Brand & Model
         if (!car.brand.trim()) {
             newErrors.brand = "Brand is required.";
         } else if (car.brand.trim().length < 2 || car.brand.trim().length > 50) {
@@ -74,7 +72,6 @@ function AddCar() {
             newErrors.model = "Model cannot exceed 50 characters.";
         }
 
-        // Year
         const yearNum = Number(car.year);
         if (!car.year) {
             newErrors.year = "Year is required.";
@@ -82,7 +79,6 @@ function AddCar() {
             newErrors.year = "Year must be between 1990 and 2027.";
         }
 
-        // Daily Price
         const priceNum = Number(car.pricePerDay);
         if (!car.pricePerDay) {
             newErrors.pricePerDay = "Daily price is required.";
@@ -90,33 +86,12 @@ function AddCar() {
             newErrors.pricePerDay = "Price must be between 1 and 10,000.";
         }
 
-        // Dropdowns
-        if (!car.category) {
-            newErrors.category = "Please select a category.";
-        }
+        if (!car.category) newErrors.category = "Please select a category.";
+        if (!car.transmission) newErrors.transmission = "Please select a transmission type.";
+        if (!car.fuelType) newErrors.fuelType = "Please select a fuel type.";
+        if (!car.seatingCapacity) newErrors.seatingCapacity = "Please select seating capacity.";
+        if (!car.location) newErrors.location = "Please select a location.";
 
-        if (!car.transmission) {
-            newErrors.transmission = "Please select a transmission type.";
-        }
-
-        if (!car.fuel_type) {
-            newErrors.fuel_type = "Please select a fuel type.";
-        }
-
-        // Seating Capacity
-        const seatsNum = Number(car.seating_capacity);
-        if (!car.seating_capacity) {
-            newErrors.seating_capacity = "Seating capacity is required.";
-        } else if (seatsNum < 1 || seatsNum > 15) {
-            newErrors.seating_capacity = "Seating capacity must be between 1 and 15.";
-        }
-
-        // Location
-        if (!car.location) {
-            newErrors.location = "Please select a location.";
-        }
-
-        // Description
         if (!car.description.trim()) {
             newErrors.description = "Description is required.";
         } else if (car.description.trim().length < 10 || car.description.trim().length > 1000) {
@@ -127,23 +102,11 @@ function AddCar() {
         return Object.keys(newErrors).length === 0;
     };
 
-    const getInputClass = (fieldError, isSelect = false) =>
-        `px-4 py-2.5 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none transition-all duration-200 border ${
-            isSelect ? 'cursor-pointer ' : ''
-        }${
-            fieldError
-                ? 'border-rose-400 bg-rose-50/20 focus:border-rose-500'
-                : 'border-slate-200 bg-slate-50/30 focus:border-slate-400'
-        }`;
-
     const onSubmitHandler = async (e) => {
         e.preventDefault();
-
-        if (isLoading) return;
-        if (!validateForm()) return;
+        if (isLoading || !validateForm()) return;
 
         setIsLoading(true);
-
         try {
             const formData = new FormData();
             formData.append('Image', image);
@@ -153,35 +116,21 @@ function AddCar() {
             formData.append('PricePerDay', Number(car.pricePerDay));
             formData.append('Category', car.category);
             formData.append('Transmission', car.transmission);
-            formData.append('FuelType', car.fuel_type);
-            formData.append('SeatingCapacity', Number(car.seating_capacity));
+            formData.append('FuelType', car.fuelType);
+            formData.append('SeatingCapacity', Number(car.seatingCapacity));
             formData.append('Location', car.location);
             formData.append('Description', car.description.trim());
 
             const { data } = await axios.post('/api/Admin/add-car', formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data'
-                }
+                headers: { 'Content-Type': 'multipart/form-data' }
             });
 
             if (data.success || data.car || data.Car) {
                 toast.success(data.message || data.Message || "Car added successfully!");
                 await fetchCars();
-
                 setImage(null);
                 setErrors({});
-                setCar({
-                    brand: '',
-                    model: '',
-                    year: '',
-                    pricePerDay: '',
-                    category: '',
-                    transmission: '',
-                    fuel_type: '',
-                    seating_capacity: '',
-                    location: '',
-                    description: '',
-                });
+                setCar(INITIAL_CAR_STATE);
             } else {
                 toast.error(data.message || data.Message || "Failed to add car");
             }
@@ -189,27 +138,11 @@ function AddCar() {
             console.error(error);
             const validationErrors = error.response?.data?.errors;
             if (validationErrors) {
-                // Mapiranje grešaka sa .NET backenda direktno ispod odgovarajućih polja
                 const backendFieldErrors = {};
-                const fieldMap = {
-                    Image: 'image',
-                    Brand: 'brand',
-                    Model: 'model',
-                    Year: 'year',
-                    PricePerDay: 'pricePerDay',
-                    Category: 'category',
-                    Transmission: 'transmission',
-                    FuelType: 'fuel_type',
-                    SeatingCapacity: 'seating_capacity',
-                    Location: 'location',
-                    Description: 'description',
-                };
-
                 Object.entries(validationErrors).forEach(([key, messages]) => {
-                    const mappedKey = fieldMap[key] || key.toLowerCase();
-                    backendFieldErrors[mappedKey] = Array.isArray(messages) ? messages[0] : messages;
+                    const camelKey = key.charAt(0).toLowerCase() + key.slice(1);
+                    backendFieldErrors[camelKey] = Array.isArray(messages) ? messages[0] : messages;
                 });
-
                 setErrors(prev => ({ ...prev, ...backendFieldErrors }));
             } else {
                 toast.error(error.response?.data?.message || error.response?.data?.Message || "Error adding car");
@@ -260,151 +193,12 @@ function AddCar() {
                     {errors.image && <p className="text-xs text-rose-500 font-medium mt-1.5">{errors.image}</p>}
                 </div>
 
-                {/* Brand & Model */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Brand</label>
-                        <input
-                            type="text"
-                            placeholder="e.g. Mercedes, Audi, BMW..."
-                            className={getInputClass(errors.brand)}
-                            value={car.brand}
-                            onChange={e => handleChange('brand', e.target.value)}
-                        />
-                        {errors.brand && <p className="text-xs text-rose-500 font-medium">{errors.brand}</p>}
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Model</label>
-                        <input
-                            type="text"
-                            placeholder="e.g. G-Class, A4, M8..."
-                            className={getInputClass(errors.model)}
-                            value={car.model}
-                            onChange={e => handleChange('model', e.target.value)}
-                        />
-                        {errors.model && <p className="text-xs text-rose-500 font-medium">{errors.model}</p>}
-                    </div>
-                </div>
-
-                {/* Year, Price & Category */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-                    <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Year</label>
-                        <input
-                            type="number"
-                            placeholder="2026"
-                            className={getInputClass(errors.year)}
-                            value={car.year}
-                            onChange={e => handleChange('year', e.target.value)}
-                        />
-                        {errors.year && <p className="text-xs text-rose-500 font-medium">{errors.year}</p>}
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Daily Price ({currency})</label>
-                        <input
-                            type="number"
-                            placeholder="199"
-                            className={getInputClass(errors.pricePerDay)}
-                            value={car.pricePerDay}
-                            onChange={e => handleChange('pricePerDay', e.target.value)}
-                        />
-                        {errors.pricePerDay && <p className="text-xs text-rose-500 font-medium">{errors.pricePerDay}</p>}
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Category</label>
-                        <select
-                            onChange={e => handleChange('category', e.target.value)}
-                            value={car.category}
-                            className={getInputClass(errors.category, true)}
-                        >
-                            <option value="">Select a Category</option>
-                            <option value="Sedan">Sedan</option>
-                            <option value="SUV">SUV</option>
-                            <option value="Van">Van</option>
-                        </select>
-                        {errors.category && <p className="text-xs text-rose-500 font-medium">{errors.category}</p>}
-                    </div>
-                </div>
-
-                {/* Transmission, Fuel Type & Seating Capacity */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-                    <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Transmission</label>
-                        <select
-                            onChange={e => handleChange('transmission', e.target.value)}
-                            value={car.transmission}
-                            className={getInputClass(errors.transmission, true)}
-                        >
-                            <option value="">Select Transmission</option>
-                            <option value="Automatic">Automatic</option>
-                            <option value="Manual">Manual</option>
-                            <option value="Semi-automatic">Semi-automatic</option>
-                        </select>
-                        {errors.transmission && <p className="text-xs text-rose-500 font-medium">{errors.transmission}</p>}
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Fuel Type</label>
-                        <select
-                            onChange={e => handleChange('fuel_type', e.target.value)}
-                            value={car.fuel_type}
-                            className={getInputClass(errors.fuel_type, true)}
-                        >
-                            <option value="">Select Fuel Type</option>
-                            <option value="Gas">Gas</option>
-                            <option value="Diesel">Diesel</option>
-                            <option value="Petrol">Petrol</option>
-                            <option value="Electric">Electric</option>
-                            <option value="Hybrid">Hybrid</option>
-                        </select>
-                        {errors.fuel_type && <p className="text-xs text-rose-500 font-medium">{errors.fuel_type}</p>}
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Seating Capacity</label>
-                        <input
-                            type="number"
-                            placeholder="5"
-                            className={getInputClass(errors.seating_capacity)}
-                            value={car.seating_capacity}
-                            onChange={e => handleChange('seating_capacity', e.target.value)}
-                        />
-                        {errors.seating_capacity && <p className="text-xs text-rose-500 font-medium">{errors.seating_capacity}</p>}
-                    </div>
-                </div>
-
-                {/* Location */}
-                <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Location</label>
-                    <select
-                        onChange={e => handleChange('location', e.target.value)}
-                        value={car.location}
-                        className={getInputClass(errors.location, true)}
-                    >
-                        <option value="">Select Location</option>
-                        <option value="New York">New York</option>
-                        <option value="Los Angeles">Los Angeles</option>
-                        <option value="Houston">Houston</option>
-                        <option value="Chicago">Chicago</option>
-                    </select>
-                    {errors.location && <p className="text-xs text-rose-500 font-medium">{errors.location}</p>}
-                </div>
-
-                {/* Description */}
-                <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Description</label>
-                    <textarea
-                        rows={4}
-                        placeholder="Add key features, condition, or special rental rules..."
-                        className={`${getInputClass(errors.description)} resize-none`}
-                        value={car.description}
-                        onChange={e => handleChange('description', e.target.value)}
-                    />
-                    {errors.description && <p className="text-xs text-rose-500 font-medium">{errors.description}</p>}
-                </div>
+                <CarFormFields
+                    car={car}
+                    onChange={handleChange}
+                    errors={errors}
+                    currency={currency}
+                />
 
                 <div className="pt-2">
                     <button

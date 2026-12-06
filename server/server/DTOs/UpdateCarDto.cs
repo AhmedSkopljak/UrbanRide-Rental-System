@@ -17,7 +17,10 @@ public class UpdateCarDto
     public int Year { get; set; }
 
     [Required(ErrorMessage = "Category is required.")]
-    [RegularExpression("^(Sedan|SUV|Van)$", ErrorMessage = "Category must be Sedan, SUV, or Van.")]
+    [RegularExpression(
+        "^(Hatchback|Sedan|Station Wagon|SUV|Van|Luxury / Sport)$",
+        ErrorMessage = "Category must be Hatchback, Sedan, Station Wagon, SUV, Van, or Luxury / Sport."
+    )]
     public string Category { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Seating capacity is required.")]

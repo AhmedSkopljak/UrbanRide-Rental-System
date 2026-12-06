@@ -1,5 +1,6 @@
 ﻿import React, { useEffect, useState } from 'react';
 import Title from "../../components/admin/Title.jsx";
+import CarFormFields from "../../components/CarFormFields.jsx";
 import { useAppContext } from "../../context/AppContext.jsx";
 import { toast } from "react-hot-toast";
 
@@ -79,7 +80,7 @@ function ManageCars() {
         setEditingCar({
             ...car,
             fuelType: car.fuelType || car.fuel_type || 'Petrol',
-            seatingCapacity: car.seatingCapacity ?? car.seating_capacity ?? 5,
+            seatingCapacity: Number(car.seatingCapacity ?? car.seating_capacity ?? 5),
         });
     };
 
@@ -184,9 +185,9 @@ function ManageCars() {
                                         </td>
 
                                         <td className="p-4 font-medium text-slate-700 max-md:hidden">
-                                                <span className="px-2.5 py-1 bg-slate-100/70 border border-slate-200/50 rounded-md text-xs font-semibold text-slate-600">
-                                                    {car.category}
-                                                </span>
+                                            <span className="px-2.5 py-1 bg-slate-100/70 border border-slate-200/50 rounded-md text-xs font-semibold text-slate-600">
+                                                {car.category}
+                                            </span>
                                         </td>
 
                                         <td className="p-4 font-semibold text-slate-900">
@@ -194,13 +195,13 @@ function ManageCars() {
                                         </td>
 
                                         <td className="p-4 max-md:hidden">
-                                                <span className={`px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-md border ${
-                                                    available
-                                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-100/60'
-                                                        : 'bg-rose-50 text-rose-700 border-rose-100/60'
-                                                }`}>
-                                                    {available ? 'Available' : 'Unavailable'}
-                                                </span>
+                                            <span className={`px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-md border ${
+                                                available
+                                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-100/60'
+                                                    : 'bg-rose-50 text-rose-700 border-rose-100/60'
+                                            }`}>
+                                                {available ? 'Available' : 'Unavailable'}
+                                            </span>
                                         </td>
 
                                         <td className="p-4 pr-6">
@@ -272,138 +273,12 @@ function ManageCars() {
                         </div>
 
                         <form onSubmit={handleUpdateCar} className="space-y-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label className="text-xs font-semibold uppercase text-slate-500">Brand</label>
-                                    <input
-                                        type="text"
-                                        required
-                                        minLength={2}
-                                        maxLength={50}
-                                        value={editingCar.brand}
-                                        onChange={e => setEditingCar({ ...editingCar, brand: e.target.value })}
-                                        className="mt-1 w-full px-3.5 py-2 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-slate-400"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="text-xs font-semibold uppercase text-slate-500">Model</label>
-                                    <input
-                                        type="text"
-                                        required
-                                        maxLength={50}
-                                        value={editingCar.model}
-                                        onChange={e => setEditingCar({ ...editingCar, model: e.target.value })}
-                                        className="mt-1 w-full px-3.5 py-2 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-slate-400"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                <div>
-                                    <label className="text-xs font-semibold uppercase text-slate-500">Year</label>
-                                    <input
-                                        type="number"
-                                        min="1990"
-                                        max="2027"
-                                        required
-                                        value={editingCar.year}
-                                        onChange={e => setEditingCar({ ...editingCar, year: e.target.value })}
-                                        className="mt-1 w-full px-3.5 py-2 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-slate-400"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="text-xs font-semibold uppercase text-slate-500">Daily Price ({currency})</label>
-                                    <input
-                                        type="number"
-                                        min="1"
-                                        max="10000"
-                                        required
-                                        value={editingCar.pricePerDay}
-                                        onChange={e => setEditingCar({ ...editingCar, pricePerDay: e.target.value })}
-                                        className="mt-1 w-full px-3.5 py-2 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-slate-400"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="text-xs font-semibold uppercase text-slate-500">Category</label>
-                                    <select
-                                        value={editingCar.category}
-                                        onChange={e => setEditingCar({ ...editingCar, category: e.target.value })}
-                                        className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-slate-400 cursor-pointer"
-                                    >
-                                        <option value="Sedan">Sedan</option>
-                                        <option value="SUV">SUV</option>
-                                        <option value="Van">Van</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                <div>
-                                    <label className="text-xs font-semibold uppercase text-slate-500">Transmission</label>
-                                    <select
-                                        value={editingCar.transmission}
-                                        onChange={e => setEditingCar({ ...editingCar, transmission: e.target.value })}
-                                        className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-slate-400 cursor-pointer"
-                                    >
-                                        <option value="Automatic">Automatic</option>
-                                        <option value="Manual">Manual</option>
-                                        <option value="Semi-automatic">Semi-automatic</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="text-xs font-semibold uppercase text-slate-500">Fuel Type</label>
-                                    <select
-                                        value={editingCar.fuelType}
-                                        onChange={e => setEditingCar({ ...editingCar, fuelType: e.target.value })}
-                                        className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-slate-400 cursor-pointer"
-                                    >
-                                        <option value="Gas">Gas</option>
-                                        <option value="Diesel">Diesel</option>
-                                        <option value="Petrol">Petrol</option>
-                                        <option value="Electric">Electric</option>
-                                        <option value="Hybrid">Hybrid</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="text-xs font-semibold uppercase text-slate-500">Seats</label>
-                                    <input
-                                        type="number"
-                                        min="1"
-                                        max="15"
-                                        required
-                                        value={editingCar.seatingCapacity}
-                                        onChange={e => setEditingCar({ ...editingCar, seatingCapacity: e.target.value })}
-                                        className="mt-1 w-full px-3.5 py-2 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-slate-400"
-                                    />
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="text-xs font-semibold uppercase text-slate-500">Location</label>
-                                <select
-                                    value={editingCar.location}
-                                    onChange={e => setEditingCar({ ...editingCar, location: e.target.value })}
-                                    className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-slate-400 cursor-pointer"
-                                >
-                                    <option value="New York">New York</option>
-                                    <option value="Los Angeles">Los Angeles</option>
-                                    <option value="Houston">Houston</option>
-                                    <option value="Chicago">Chicago</option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label className="text-xs font-semibold uppercase text-slate-500">Description</label>
-                                <textarea
-                                    rows={3}
-                                    required
-                                    minLength={10}
-                                    maxLength={1000}
-                                    value={editingCar.description}
-                                    onChange={e => setEditingCar({ ...editingCar, description: e.target.value })}
-                                    className="mt-1 w-full px-3.5 py-2 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-slate-400 resize-none"
-                                />
-                            </div>
+                            <CarFormFields
+                                car={editingCar}
+                                onChange={(field, value) => setEditingCar(prev => ({ ...prev, [field]: value }))}
+                                currency={currency}
+                                compact
+                            />
 
                             <div className="flex items-center justify-end gap-3 pt-2">
                                 <button
