@@ -13,9 +13,10 @@ function Cars() {
     const pickupLocation = searchParams.get('pickupLocation');
     const pickupDate = searchParams.get('pickupDate');
     const returnDate = searchParams.get('returnDate');
+    const urlSearch = searchParams.get('search') || '';
     const isSearchMode = Boolean(pickupLocation && pickupDate && returnDate);
 
-    const [input, setInput] = useState('');
+    const [input, setInput] = useState(urlSearch);
     const [filteredCars, setFilteredCars] = useState([]);
     const [loading, setLoading] = useState(false);
 
@@ -27,6 +28,24 @@ function Cars() {
     const [selectedTransmission, setSelectedTransmission] = useState('');
     const [minSeats, setMinSeats] = useState('');
     const [maxPrice, setMaxPrice] = useState('');
+
+    // Sinhronizuj tekstualnu pretragu ako dođe iz Navbar-a
+    useEffect(() => {
+        setInput(urlSearch);
+    }, [urlSearch]);
+
+    const handleSearchInputChange = (value) => {
+        setInput(value);
+        if (searchParams.has('search')) {
+            const nextParams = new URLSearchParams(searchParams);
+            if (value.trim()) {
+                nextParams.set('search', value);
+            } else {
+                nextParams.delete('search');
+            }
+            setSearchParams(nextParams, { replace: true });
+        }
+    };
 
     // 1. Dohvati vozila po dostupnosti ako postoje query parametri iz Hero pretrage
     const searchAvailability = async () => {
@@ -152,7 +171,7 @@ function Cars() {
                         />
 
                         <input
-                            onChange={(e) => setInput(e.target.value)}
+                            onChange={(e) => handleSearchInputChange(e.target.value)}
                             value={input}
                             type="text"
                             placeholder="Search by brand, model, city, or fuel..."
@@ -162,7 +181,7 @@ function Cars() {
                         {input && (
                             <button
                                 type="button"
-                                onClick={() => setInput('')}
+                                onClick={() => handleSearchInputChange('')}
                                 aria-label="Clear search"
                                 className="p-1.5 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
                             >

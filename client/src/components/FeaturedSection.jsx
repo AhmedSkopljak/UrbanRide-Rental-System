@@ -1,6 +1,5 @@
 ﻿import React from 'react';
 import Title from "./Title.jsx";
-import { assets } from '../assets/assets.js';
 import CarCard from "./CarCard.jsx";
 import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../context/AppContext.jsx';
@@ -9,9 +8,14 @@ function FeaturedSection() {
     const navigate = useNavigate();
     const { cars } = useAppContext();
 
+    const handleExploreAll = () => {
+        navigate("/cars");
+        window.scrollTo(0, 0);
+    };
+
     return (
-        <div className="flex flex-col items-center py-24 px-6 md:px-16 lg:px-24 xl:px-32">
-            <div>
+        <section className="max-w-7xl mx-auto py-20 sm:py-24 px-4 sm:px-6 md:px-12 lg:px-16">
+            <div className="text-center">
                 <Title
                     title="Featured Vehicles"
                     subTitle="Our best models, ready for your next adventure"
@@ -19,11 +23,11 @@ function FeaturedSection() {
             </div>
 
             {cars.length === 0 ? (
-                <p className="mt-14 text-sm text-slate-400 font-medium">
+                <p className="mt-14 text-center text-sm text-slate-400 font-medium">
                     No available vehicles at the moment. Check back soon!
                 </p>
             ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 mt-18 w-full">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 mt-12 sm:mt-16">
                     {cars.slice(0, 6).map((car) => (
                         <div key={car.id ?? car._id}>
                             <CarCard car={car} />
@@ -32,21 +36,27 @@ function FeaturedSection() {
                 </div>
             )}
 
-            <button
-                onClick={() => {
-                    navigate("/cars");
-                    window.scrollTo(0, 0);
-                }}
-                className="group flex items-center justify-center gap-2.5 px-8 py-3.5 border-2 border-gray-900/5 hover:border-primary/10 bg-white hover:bg-gray-50/50 text-gray-950 hover:text-primary rounded-xl hover:-translate-y-0.5 mt-12 sm:mt-16 mx-auto cursor-pointer transition-all duration-300 font-bold text-sm tracking-wide shadow-sm hover:shadow-lg hover:shadow-primary/5"
-            >
-                <span>Explore all cars</span>
-                <img
-                    src={assets.arrow_icon}
-                    alt="arrow"
-                    className="h-3 w-auto transition-transform duration-300 group-hover:translate-x-1"
-                />
-            </button>
-        </div>
+            {cars.length > 0 && (
+                <div className="mt-12 sm:mt-14 flex justify-center">
+                    <button
+                        type="button"
+                        onClick={handleExploreAll}
+                        className="group inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-600 hover:text-slate-900 text-xs font-semibold tracking-wide transition-all duration-200 cursor-pointer"
+                    >
+                        <span>View all {cars.length} vehicles</span>
+                        <svg
+                            className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-700 transition-transform duration-200 group-hover:translate-x-0.5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            strokeWidth="2"
+                        >
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                        </svg>
+                    </button>
+                </div>
+            )}
+        </section>
     );
 }
 
