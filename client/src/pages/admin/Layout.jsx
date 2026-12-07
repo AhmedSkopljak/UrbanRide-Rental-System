@@ -1,15 +1,17 @@
 ﻿import React from 'react';
 import NavbarAdmin from "../../components/admin/NavbarAdmin.jsx";
 import Sidebar from "../../components/admin/Sidebar.jsx";
-import {Outlet} from "react-router-dom";
+import { Outlet } from "react-router-dom";
 
 function Layout() {
     return (
-        <div className="flex flex-col">
+        <div className="min-h-screen flex flex-col bg-slate-50/40">
             <NavbarAdmin />
-            <div className="flex">
+            <div className="flex-1 flex flex-col md:flex-row">
                 <Sidebar />
-                <Outlet />
+                <main className="flex-1 min-w-0 overflow-x-hidden">
+                    <Outlet />
+                </main>
             </div>
         </div>
     );
