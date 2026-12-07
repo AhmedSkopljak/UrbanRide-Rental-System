@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { adminMenuLinks, assets, dummyAdminData } from "../../assets/assets.js";
 import { NavLink, useLocation } from "react-router-dom";
-import {useAppContext} from "../../context/AppContext.jsx";
-import {toast} from "react-hot-toast";
+import { useAppContext } from "../../context/AppContext.jsx";
+import { toast } from "react-hot-toast";
 
 function Sidebar() {
-    const {user, fetchUser, axios} = useAppContext();
+    const { user, fetchUser, axios } = useAppContext();
     const location = useLocation();
     const [image, setImage] = useState('');
 
@@ -34,7 +34,7 @@ function Sidebar() {
             console.error(error);
             toast.error(error.response?.data?.message || 'Error updating image.');
         }
-    }
+    };
 
     return (
         <aside className="min-h-screen w-16 md:w-64 border-r border-slate-100 bg-white text-sm shrink-0 transition-all duration-300 flex flex-col items-center md:items-stretch pt-8 pb-6">
@@ -105,6 +105,26 @@ function Sidebar() {
                         </NavLink>
                     );
                 })}
+
+                {/* Novi link za verifikaciju vozača */}
+                <NavLink
+                    to="/admin/manage-users"
+                    title="Verify Drivers"
+                    className={`flex items-center justify-center md:justify-start gap-3 w-full p-3 md:px-4 md:py-3 rounded-xl font-medium transition-all duration-200 group ${
+                        location.pathname === '/admin/manage-users'
+                            ? 'bg-slate-950 text-white shadow-md shadow-slate-950/10'
+                            : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
+                    }`}
+                >
+                    <img
+                        src={assets.users_icon}
+                        alt="Verify Drivers"
+                        className={`size-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                            location.pathname === '/admin/manage-users' ? 'brightness-0 invert' : 'opacity-70 group-hover:opacity-100'
+                        }`}
+                    />
+                    <span className="hidden md:inline tracking-wide text-[13px] truncate">Verify Drivers</span>
+                </NavLink>
             </nav>
         </aside>
     );

@@ -7,6 +7,7 @@ using server.Models.Enums;
 
 namespace server.Services;
 
+
 public class AdminService : IAdminService
 {
     private readonly IImageService _imageService;
@@ -209,6 +210,76 @@ public class AdminService : IAdminService
         catch (Exception e)
         {
             return (false, $"Greška pri ažuriranju vozila: {e.Message}", null);
+        }
+    }
+    
+    // Lista svih klijenata (UserRole.User) i njihovih KYC podataka
+    public async Task<List<object>> GetDriversAsync()
+    {
+        var drivers = await _dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.Role == UserRole.User)
+            .OrderByDescending(u => u.VerificationStatus == DriverVerificationStatus.Pending)
+            .ThenByDescending(u => u.CreatedAt)
+            .Select(u => new
+            {
+                u.Id,
+                u.Name,
+                u.Email,
+                u.Image,
+                u.PhoneNumber,
+                u.DateOfBirth,
+                u.Address,
+                u.City,
+                u.Country,
+                u.DriverLicenseNumber,
+                u.LicenseExpiryDate,
+                u.DriverLicenseImageUrl,
+                u.VerificationStatus,
+                u.VerificationNote,
+                u.CreatedAt,
+                ReservationsCount = u.Reservations.Count
+            })
+            .ToListAsync();
+
+        return drivers.Cast<object>().ToList();
+    }
+
+    // Odobravanje ili odbijanje vozačke dozvole
+    public async Task<(bool Success, string Message)> VerifyDriverAsync(int userId, VerifyDriverDto dto)
+    {
+        try
+        {
+            var user = await _dbContext.Users.FirstOrDefaultAsync(u => u.Id == userId && u.Role == UserRole.User);
+            if (user == null)
+            {
+                return (false, "Vozač nije pronađen.");
+            }
+
+            if (dto.Status == DriverVerificationStatus.Rejected && string.IsNullOrWhiteSpace(dto.Note))
+            {
+                return (false, "Unesite razlog odbijanja verifikacije.");
+            }
+
+            user.VerificationStatus = dto.Status;
+            user.VerificationNote = dto.Status == DriverVerificationStatus.Rejected
+                ? dto.Note?.Trim()
+                : null;
+            user.UpdatedAt = DateTime.UtcNow;
+
+            await _dbContext.SaveChangesAsync();
+
+            string statusLabel = dto.Status == DriverVerificationStatus.Verified
+                ? "odobrena"
+                : dto.Status == DriverVerificationStatus.Rejected
+                    ? "odbijena"
+                    : dto.Status.ToString();
+
+            return (true, $"Verifikacija vozača ({user.Name}) je uspješno {statusLabel}.");
+        }
+        catch (Exception e)
+        {
+            return (false, $"Greška pri verifikaciji vozača: {e.Message}");
         }
     }
 }

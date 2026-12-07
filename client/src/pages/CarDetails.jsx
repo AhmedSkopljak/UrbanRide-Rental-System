@@ -27,7 +27,7 @@ const formatDisplayDate = (dateStr) => {
 function CarDetails() {
     const { id } = useParams();
     const navigate = useNavigate();
-    const { cars, axios, currency, token, setShowLogin, fetchCars } = useAppContext();
+    const { cars, axios, currency, token, user, setShowLogin, fetchCars } = useAppContext();
 
     const todayDate = useMemo(() => {
         const now = new Date();
@@ -54,7 +54,7 @@ function CarDetails() {
         }
     }, [id, cars]);
 
-    // 2. Dohvati zauzete termine za ovo vozilo sa GET /api/Reservation/booked-dates/{carId}
+    // 2. Dohvati zauzete termine za ovo vozilo
     const fetchBookedDates = async () => {
         try {
             setLoadingDates(true);
@@ -75,7 +75,71 @@ function CarDetails() {
         }
     }, [id]);
 
-    // 3. Provjera da li je konkretan datum zauzet
+    // 3. Provjera spremnosti profila vozača (stroga KYC provjera)
+    const driverEligibility = useMemo(() => {
+        if (!token || !user) return { ready: true, reason: '', isPending: false };
+
+        const missing = [];
+        if (!user.phoneNumber) missing.push('phone number');
+        if (!user.dateOfBirth) missing.push('date of birth');
+        if (!user.driverLicenseNumber) missing.push('driver license number');
+        if (!user.licenseExpiryDate) missing.push('license expiry date');
+        if (!user.driverLicenseImageUrl) missing.push('license photo');
+
+        if (missing.length > 0) {
+            return {
+                ready: false,
+                isPending: false,
+                reason: `Missing required driver info: ${missing.join(', ')}.`
+            };
+        }
+
+        const vStatus = user.verificationStatus;
+        const isVerified = vStatus === 2 || vStatus === '2' || String(vStatus).toLowerCase() === 'verified';
+
+        if (!isVerified) {
+            const isPending = vStatus === 1 || vStatus === '1' || String(vStatus).toLowerCase() === 'pending';
+            const isRejected = vStatus === 3 || vStatus === '3' || String(vStatus).toLowerCase() === 'rejected';
+
+            return {
+                ready: false,
+                isPending,
+                reason: isPending
+                    ? 'Your driver profile is currently pending admin approval. You can book once verified.'
+                    : isRejected
+                        ? 'Your driver license verification was rejected. Please check the admin note on your profile and re-upload.'
+                        : 'Your driver profile is not verified yet. Please submit your license photo on your profile.'
+            };
+        }
+
+        const expiryStr = String(user.licenseExpiryDate).split('T')[0];
+        const checkAgainst = returnDate || todayStr;
+        if (expiryStr < checkAgainst) {
+            return {
+                ready: false,
+                isPending: false,
+                reason: 'Your driver license expires before the selected return date.'
+            };
+        }
+
+        if (pickupDate && user.dateOfBirth) {
+            const [by, bm, bd] = String(user.dateOfBirth).split('T')[0].split('-').map(Number);
+            const [py, pm, pd] = pickupDate.split('-').map(Number);
+            const minPickup = new Date(by + 21, bm - 1, bd);
+            const selectedPickup = new Date(py, pm - 1, pd);
+            if (selectedPickup < minPickup) {
+                return {
+                    ready: false,
+                    isPending: false,
+                    reason: 'Drivers must be at least 21 years old at the time of pickup.'
+                };
+            }
+        }
+
+        return { ready: true, reason: '', isPending: false };
+    }, [token, user, pickupDate, returnDate, todayStr]);
+
+    // 4. Provjera zauzetosti datuma
     const isDateBooked = (dateStr) => {
         return bookedRanges.some(range => {
             const start = (range.pickupDate || range.PickupDate || '').split('T')[0];
@@ -84,7 +148,6 @@ function CarDetails() {
         });
     };
 
-    // Provjera da li odabrani raspon presijeca bilo koju postojeću rezervaciju
     const rangeContainsBookedDates = (startStr, endStr) => {
         return bookedRanges.some(range => {
             const bStart = (range.pickupDate || range.PickupDate || '').split('T')[0];
@@ -93,7 +156,7 @@ function CarDetails() {
         });
     };
 
-    // 4. Klik na dan u kalendaru
+    // 5. Klik na dan u kalendaru
     const handleDayClick = (dateStr) => {
         if (dateStr < todayStr || isDateBooked(dateStr)) return;
 
@@ -113,7 +176,7 @@ function CarDetails() {
         setReturnDate(dateStr);
     };
 
-    // 5. Generisanje dana za prikazani mjesec
+    // 6. Generisanje dana za prikazani mjesec
     const calendarDays = useMemo(() => {
         const year = viewMonth.getFullYear();
         const month = viewMonth.getMonth();
@@ -146,7 +209,7 @@ function CarDetails() {
         setViewMonth(prev => new Date(prev.getFullYear(), prev.getMonth() + offset, 1));
     };
 
-    // 6. Automatski izračun dana i ukupne cijene
+    // 7. Automatski izračun dana i ukupne cijene
     const rentalSummary = useMemo(() => {
         if (!car || !pickupDate || !returnDate) return null;
 
@@ -162,13 +225,20 @@ function CarDetails() {
         return { days: diffDays, total };
     }, [car, pickupDate, returnDate]);
 
-    // 7. Slanje rezervacije na backend
+    // 8. Slanje rezervacije na backend
     const handleSubmit = async (e) => {
         e.preventDefault();
 
         if (!token) {
             toast("Please log in to book this vehicle.", { icon: "🔒" });
             setShowLogin(true);
+            return;
+        }
+
+        if (!driverEligibility.ready) {
+            toast.error(driverEligibility.reason);
+            navigate('/profile');
+            window.scrollTo(0, 0);
             return;
         }
 
@@ -247,7 +317,6 @@ function CarDetails() {
                     </div>
 
                     <div className="space-y-8">
-                        {/* Naslovna grupa */}
                         <div>
                             <div className="flex flex-wrap items-center gap-2.5">
                                 <span className="text-xs font-bold tracking-widest text-indigo-600 uppercase bg-indigo-50/60 border border-indigo-100/40 px-3 py-1 rounded-md">
@@ -412,7 +481,6 @@ function CarDetails() {
                             </button>
                         </div>
 
-                        {/* Dani u sedmici */}
                         <div className="grid grid-cols-7 text-center mb-1.5">
                             {WEEK_DAYS.map(day => (
                                 <span key={day} className="text-[10px] font-bold uppercase text-slate-400">
@@ -421,7 +489,6 @@ function CarDetails() {
                             ))}
                         </div>
 
-                        {/* Ćelije dana */}
                         {loadingDates ? (
                             <div className="py-10 text-center text-xs text-slate-400">
                                 Checking availability...
@@ -471,7 +538,6 @@ function CarDetails() {
                             </div>
                         )}
 
-                        {/* Legenda */}
                         <div className="flex items-center justify-between pt-3 mt-3 border-t border-slate-200/60 text-[11px] text-slate-500">
                             <span className="flex items-center gap-1.5">
                                 <span className="size-2.5 rounded-xs bg-white border border-slate-300"></span>
@@ -502,10 +568,29 @@ function CarDetails() {
                         </div>
                     )}
 
+                    {/* Upozorenje ako profil vozača nije kompletiran ili čeka verifikaciju */}
+                    {token && !driverEligibility.ready && (
+                        <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 space-y-2.5">
+                            <p className="text-xs font-semibold text-amber-900 leading-relaxed">
+                                {driverEligibility.reason}
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    navigate('/profile');
+                                    window.scrollTo(0, 0);
+                                }}
+                                className="w-full py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                            >
+                                {driverEligibility.isPending ? 'View Verification Status →' : 'Complete Driver Profile →'}
+                            </button>
+                        </div>
+                    )}
+
                     {/* Dugme za rezervaciju */}
                     <button
                         type="submit"
-                        disabled={!isAvailable || isBooking || !pickupDate || !returnDate}
+                        disabled={!isAvailable || isBooking || !pickupDate || !returnDate || (token && !driverEligibility.ready)}
                         className="w-full bg-slate-950 hover:bg-slate-900 active:scale-[0.98] text-white py-3.5 font-bold text-sm tracking-wide rounded-xl shadow-sm hover:shadow-lg hover:shadow-slate-950/10 cursor-pointer transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {!isAvailable

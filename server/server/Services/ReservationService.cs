@@ -81,11 +81,53 @@ public class ReservationService : IReservationService
     {
         try
         {
-            if (dto.PickupDate >= dto.ReturnDate)
+            if (dto.PickupDate.Date >= dto.ReturnDate.Date)
             {
                 return (false, "Datum povratka mora biti nakon datuma preuzimanja.", null);
             }
 
+            // 1. Provjera profila vozača i KYC statusa
+            var user = await _dbContext.Users.FindAsync(userId);
+            if (user == null)
+            {
+                return (false, "Korisnik nije pronađen.", null);
+            }
+
+            if (string.IsNullOrWhiteSpace(user.PhoneNumber) ||
+                user.DateOfBirth == null ||
+                string.IsNullOrWhiteSpace(user.DriverLicenseNumber) ||
+                user.LicenseExpiryDate == null ||
+                string.IsNullOrWhiteSpace(user.DriverLicenseImageUrl))
+            {
+                return (false, "Molimo popunite profil vozača (telefon, datum rođenja, broj i fotografiju vozačke dozvole) prije kreiranja rezervacije.", null);
+            }
+
+            if (user.VerificationStatus != DriverVerificationStatus.Verified)
+            {
+                var statusReason = user.VerificationStatus switch
+                {
+                    DriverVerificationStatus.Pending => "Vaš profil vozača čeka odobrenje administratora. Rezervacije su moguće tek nakon verifikacije.",
+                    DriverVerificationStatus.Rejected => "Verifikacija vaše vozačke dozvole je odbijena. Provjerite napomenu na svom profilu i pošaljite novu fotografiju.",
+                    _ => "Vaš profil vozača nije verifikovan. Pošaljite fotografiju vozačke dozvole na svom profilu."
+                };
+
+                return (false, statusReason, null);
+            }
+
+            // Provjera minimalne starosti (21 godina na dan preuzimanja)
+            var minBirthDate = dto.PickupDate.Date.AddYears(-21);
+            if (user.DateOfBirth.Value.Date > minBirthDate)
+            {
+                return (false, "Vozač mora imati najmanje 21 godinu na dan preuzimanja vozila.", null);
+            }
+
+            // Provjera važenja vozačke dozvole do kraja najma
+            if (user.LicenseExpiryDate.Value.Date < dto.ReturnDate.Date)
+            {
+                return (false, "Vaša vozačka dozvola ističe prije datuma povratka vozila. Ažurirajte dozvolu na svom profilu.", null);
+            }
+
+            // 2. Provjera dostupnosti vozila
             var car = await _dbContext.Cars.FindAsync(dto.CarId);
             if (car == null || !car.IsAvailable)
             {

@@ -136,4 +136,39 @@ public class AdminController : ControllerBase
             Data = dashboardData
         });
     }
+    
+    // GET: api/Admin/drivers
+    [HttpGet("drivers")]
+    public async Task<IActionResult> GetDrivers()
+    {
+        var drivers = await _adminService.GetDriversAsync();
+        return Ok(new
+        {
+            Success = true,
+            Count = drivers.Count,
+            Drivers = drivers
+        });
+    }
+
+    // PATCH: api/Admin/verify-driver/{userId}
+    [HttpPatch("verify-driver/{userId:int}")]
+    public async Task<IActionResult> VerifyDriver(int userId, [FromBody] VerifyDriverDto dto)
+    {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+
+        var result = await _adminService.VerifyDriverAsync(userId, dto);
+        if (!result.Success)
+        {
+            return BadRequest(new { Success = false, Message = result.Message });
+        }
+
+        return Ok(new
+        {
+            Success = true,
+            Message = result.Message
+        });
+    }
 }

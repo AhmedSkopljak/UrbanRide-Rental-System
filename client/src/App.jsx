@@ -5,6 +5,7 @@ import Home from "./pages/Home.jsx";
 import Cars from "./pages/Cars.jsx";
 import CarDetails from "./pages/CarDetails.jsx";
 import MyReservations from "./pages/MyReservations.jsx";
+import MyProfile from "./pages/MyProfile.jsx";
 import Footer from "./components/Footer.jsx";
 import Layout from "./pages/admin/Layout.jsx";
 import Dashboard from "./pages/admin/Dashboard.jsx";
@@ -15,6 +16,7 @@ import Login from "./components/Login.jsx";
 import { Toaster } from "react-hot-toast";
 import { useAppContext } from "./context/AppContext.jsx";
 import { AdminOnlyRoute, PublicAndUserRoute } from "./components/RouteGuards.jsx";
+import ManageUsers from "./pages/admin/ManageUsers.jsx";
 
 function App() {
     const { showLogin, isAdmin } = useAppContext();
@@ -33,6 +35,7 @@ function App() {
                     <Route path="/cars" element={<Cars />} />
                     <Route path="/car-details/:id" element={<CarDetails />} />
                     <Route path="/my-reservations" element={<MyReservations />} />
+                    <Route path="/profile" element={<MyProfile />} />
                 </Route>
 
                 {/* Admin rute (Gosti i obični korisnici se automatski prebacuju na /) */}
@@ -42,6 +45,7 @@ function App() {
                         <Route path="add-car" element={<AddCar />} />
                         <Route path="manage-cars" element={<ManageCars />} />
                         <Route path="manage-reservations" element={<ManageReservations />} />
+                        <Route path="manage-users" element={<ManageUsers />} />
                     </Route>
                 </Route>
             </Routes>

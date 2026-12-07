@@ -12,4 +12,8 @@ public interface IAdminService
     Task<(bool Success, string Message)> DeleteCarAsync(int carId);
     Task<AdminDashboardDto> GetDashboardDataAsync();
     Task<(bool Success, string Message, Car? car)> UpdateCarAsync(int id, UpdateCarDto carDto);
+
+    // KYC verifikacija vozača
+    Task<List<object>> GetDriversAsync();
+    Task<(bool Success, string Message)> VerifyDriverAsync(int userId, VerifyDriverDto dto);
 }

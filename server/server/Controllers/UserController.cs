@@ -1,15 +1,8 @@
-﻿using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
+﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
-using server.Data;
 using server.DTOs;
 using server.Interfaces;
-using server.Models;
-using server.Models.Enums;
 
 namespace server.Controllers;
 
@@ -32,10 +25,10 @@ public class UserController : ControllerBase
         {
             return BadRequest(new { success = false, message = result.Message });
         }
-        
-        return Ok(new { success = true,  message = result.Message,  token = result.Token });
+
+        return Ok(new { success = true, message = result.Message, token = result.Token });
     }
-    
+
     [HttpPost("login")]
     public async Task<IActionResult> LoginUser([FromBody] LoginDto dto)
     {
@@ -47,8 +40,8 @@ public class UserController : ControllerBase
 
         return Ok(new { success = true, token = result.Token });
     }
-    
-    //GET : api/user/data protected
+
+    // GET: api/User/data
     [Authorize]
     [HttpGet("data")]
     public async Task<IActionResult> GetUserData()
@@ -56,7 +49,6 @@ public class UserController : ControllerBase
         try
         {
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            
             if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
             {
                 return Unauthorized(new { success = false, message = "Not authorized" });
@@ -67,7 +59,7 @@ public class UserController : ControllerBase
             {
                 return NotFound(new { success = false, message = result.Message });
             }
-            
+
             return Ok(new { success = true, user = result.User });
         }
         catch (Exception e)
@@ -75,7 +67,7 @@ public class UserController : ControllerBase
             return StatusCode(500, new { success = false, message = e.Message });
         }
     }
-    
+
     // PATCH: api/User/update-image
     [Authorize]
     [HttpPatch("update-image")]
@@ -87,25 +79,108 @@ public class UserController : ControllerBase
             return BadRequest(ModelState);
         }
 
-        // Izvlačimo ID ulogovanog korisnika iz JWT tokena
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
         {
-            return Unauthorized(new { Message = "Nevažeći identifikator korisnika u tokenu." });
+            return Unauthorized(new { success = false, message = "Nevažeći identifikator korisnika u tokenu." });
         }
 
         var result = await _userService.UpdateUserImageAsync(userId, dto);
-
         if (!result.Success)
         {
-            return BadRequest(new { Success = false, Message = result.Message });
+            return BadRequest(new { success = false, message = result.Message });
         }
 
         return Ok(new
         {
-            Success = true,
-            Message = result.Message,
-            ImageUrl = result.ImageUrl
+            success = true,
+            message = result.Message,
+            imageUrl = result.ImageUrl
+        });
+    }
+
+    // PUT: api/User/update-profile
+    [Authorize]
+    [HttpPut("update-profile")]
+    public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileDto dto)
+    {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
+        {
+            return Unauthorized(new { success = false, message = "Nevažeći identifikator korisnika u tokenu." });
+        }
+
+        var result = await _userService.UpdateProfileAsync(userId, dto);
+        if (!result.Success)
+        {
+            return BadRequest(new { success = false, message = result.Message });
+        }
+
+        return Ok(new
+        {
+            success = true,
+            message = result.Message,
+            user = result.User
+        });
+    }
+
+    // POST: api/User/upload-license
+    [Authorize]
+    [HttpPost("upload-license")]
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> UploadDriverLicense(IFormFile licenseImage)
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
+        {
+            return Unauthorized(new { success = false, message = "Nevažeći identifikator korisnika u tokenu." });
+        }
+
+        var result = await _userService.UploadDriverLicenseAsync(userId, licenseImage);
+        if (!result.Success)
+        {
+            return BadRequest(new { success = false, message = result.Message });
+        }
+
+        return Ok(new
+        {
+            success = true,
+            message = result.Message,
+            licenseImageUrl = result.LicenseImageUrl
+        });
+    }
+
+    // PUT: api/User/change-password
+    [Authorize]
+    [HttpPut("change-password")]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
+    {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
+        {
+            return Unauthorized(new { success = false, message = "Nevažeći identifikator korisnika u tokenu." });
+        }
+
+        var result = await _userService.ChangePasswordAsync(userId, dto);
+        if (!result.Success)
+        {
+            return BadRequest(new { success = false, message = result.Message });
+        }
+
+        return Ok(new
+        {
+            success = true,
+            message = result.Message
         });
     }
 }
