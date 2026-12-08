@@ -17,6 +17,7 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IImageService, ImageService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IReservationService, ReservationService>();
+builder.Services.AddScoped<INewsletterService, NewsletterService>();
 
 // 2. JWT Autentifikacija
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

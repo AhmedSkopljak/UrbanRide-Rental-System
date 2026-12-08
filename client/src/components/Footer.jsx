@@ -1,83 +1,185 @@
-﻿export default function Footer() {
+﻿import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { assets } from '../assets/assets.js';
+import { useAppContext } from '../context/AppContext.jsx';
+import { toast } from 'react-hot-toast';
+
+export default function Footer() {
+    const { axios, user, setShowLogin } = useAppContext();
+    const [email, setEmail] = useState('');
+    const [loading, setLoading] = useState(false);
+
+    const handleSubscribe = async (e) => {
+        e.preventDefault();
+
+        const trimmedEmail = email.trim();
+        if (!trimmedEmail) {
+            toast.error("Please enter your email address.");
+            return;
+        }
+
+        try {
+            setLoading(true);
+            const { data } = await axios.post('/api/Newsletter/subscribe', {
+                email: trimmedEmail
+            });
+
+            if (data.success) {
+                toast.success(data.message || "Thank you for subscribing!");
+                setEmail('');
+            } else {
+                toast.error(data.message || "Subscription failed.");
+            }
+        } catch (error) {
+            console.error(error);
+            toast.error(error.response?.data?.message || "Unable to subscribe right now.");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const scrollToTop = () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
     return (
-        <footer className="mt-20 md:mt-32 w-full border-t border-gray-100 bg-gray-50/50 text-gray-500 px-6 md:px-16 lg:px-24 xl:px-32 pt-16 pb-8">
-            <div className="flex flex-col md:flex-row justify-between w-full gap-12 md:gap-16 border-b border-gray-500/20 pb-12">
+        <footer className="mt-20 md:mt-28 w-full border-t border-slate-200/70 bg-slate-50/60 text-slate-500">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 lg:px-16 pt-14 pb-8">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12 border-b border-slate-200/70 pb-12">
 
-                {/* Lijeva strana: Logo, tekst i Kontakt podaci */}
-                <div className="md:max-w-md">
-                    <div className="flex items-center gap-3 mb-6">
-                        <img src="/logo.svg" alt="logo" className="h-8 md:h-10 w-auto" />
-                        <span className="text-xl md:text-2xl font-bold text-gray-800 tracking-tight">
-                            Urban<span className="text-primary">Ride</span>
-                        </span>
+                    {/* Kolona 1: Brend i kontakt podaci */}
+                    <div className="md:col-span-5 space-y-5">
+                        <Link
+                            to="/"
+                            onClick={scrollToTop}
+                            className="inline-flex items-center gap-2.5 group"
+                        >
+                            <img src={assets.logo} alt="UrbanRide" className="h-7 w-auto object-contain" />
+                            <span className="text-xl font-extrabold tracking-tight text-slate-900">
+                                Urban<span className="text-primary">Ride</span>
+                            </span>
+                        </Link>
+
+                        <p className="text-sm leading-relaxed text-slate-500 max-w-sm">
+                            Reliable car rental platform offering verified vehicles, transparent daily pricing, and seamless online booking.
+                        </p>
+
+                        <div className="space-y-2.5 pt-2 text-xs font-medium text-slate-500">
+                            <div className="flex items-center gap-2.5">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-4 h-4 text-primary shrink-0">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                                </svg>
+                                <span>Sarajevska cesta 42, Sarajevo</span>
+                            </div>
+
+                            <div className="flex items-center gap-2.5">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-4 h-4 text-primary shrink-0">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.387a12.035 12.035 0 0 1-7.143-7.143c-.156-.441.01-.928.387-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.75Z" />
+                                </svg>
+                                <a href="tel:+38761123456" className="hover:text-slate-900 transition-colors">
+                                    +387 61 123 456
+                                </a>
+                            </div>
+
+                            <div className="flex items-center gap-2.5">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-4 h-4 text-primary shrink-0">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
+                                </svg>
+                                <a href="mailto:support@urbanride.ba" className="hover:text-slate-900 transition-colors">
+                                    support@urbanride.ba
+                                </a>
+                            </div>
+                        </div>
                     </div>
 
-                    <p className="text-sm leading-relaxed text-gray-400 mb-6">
-                        Find the perfect ride for your next journey. We offer a wide selection of safe, reliable, and modern vehicles with an easy booking process and 24/7 support.
-                    </p>
-
-                    {/* --- KONTATK PODACI (Novo) --- */}
-                    <div className="text-sm space-y-3 border-t border-gray-500/10 pt-4">
-                        <div className="flex items-center gap-3 text-gray-400">
-                            {/* Lokacija Ikona */}
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-primary">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
-                            </svg>
-                            <span>Sarajevska cesta 42, Sarajevo</span>
-                        </div>
-
-                        <div className="flex items-center gap-3 text-gray-400">
-                            {/* Telefon Ikona */}
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-primary">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.387a12.035 12.035 0 0 1-7.143-7.143c-.156-.441.01-.928.387-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.75Z" />
-                            </svg>
-                            <a href="tel:+38761123456" className="hover:text-primary transition-colors">+387 61 123 456</a>
-                        </div>
-                    </div>
-                    {/* ----------------------------- */}
-                </div>
-
-                {/* Desna strana: Linkovi i Newsletter */}
-                <div className="flex-1 flex flex-col sm:flex-row items-start md:justify-end gap-12 md:gap-20">
-
-                    {/* Kompanija */}
-                    <div className="min-w-32">
-                        <h2 className="font-semibold mb-6 text-gray-800 tracking-wide uppercase text-xs">Company</h2>
-                        <ul className="text-sm space-y-3">
-                            <li><a href="/" className="hover:text-primary transition-colors duration-200">Home</a></li>
-                            <li><a href="/about" className="hover:text-primary transition-colors duration-200">About us</a></li>
-                            <li><a href="/contact" className="hover:text-primary transition-colors duration-200">Contact us</a></li>
-                            <li><a href="/privacy" className="hover:text-primary transition-colors duration-200">Privacy policy</a></li>
+                    {/* Kolona 2: Navigacija */}
+                    <div className="md:col-span-3">
+                        <h3 className="text-[11px] font-bold uppercase tracking-widest text-slate-900 mb-5">
+                            Platform
+                        </h3>
+                        <ul className="space-y-3 text-sm font-medium">
+                            <li>
+                                <Link to="/" onClick={scrollToTop} className="hover:text-slate-950 transition-colors">
+                                    Home
+                                </Link>
+                            </li>
+                            <li>
+                                <Link to="/cars" onClick={scrollToTop} className="hover:text-slate-950 transition-colors">
+                                    Browse Fleet
+                                </Link>
+                            </li>
+                            {user ? (
+                                <>
+                                    <li>
+                                        <Link to="/my-reservations" onClick={scrollToTop} className="hover:text-slate-950 transition-colors">
+                                            My Reservations
+                                        </Link>
+                                    </li>
+                                    <li>
+                                        <Link to="/profile" onClick={scrollToTop} className="hover:text-slate-950 transition-colors">
+                                            Driver Profile & KYC
+                                        </Link>
+                                    </li>
+                                </>
+                            ) : (
+                                <li>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowLogin(true)}
+                                        className="hover:text-slate-950 transition-colors cursor-pointer"
+                                    >
+                                        Sign In / Register
+                                    </button>
+                                </li>
+                            )}
                         </ul>
                     </div>
 
-                    {/* Newsletter */}
-                    <div className="max-w-md w-full sm:w-auto">
-                        <h2 className="font-semibold text-gray-800 mb-6 tracking-wide uppercase text-xs">Subscribe to our newsletter</h2>
-                        <div className="text-sm space-y-3">
-                            <p className="text-gray-400 leading-relaxed">The latest news, articles, and resources, sent to your inbox weekly.</p>
-                            <form onSubmit={(e) => e.preventDefault()} className="flex flex-col sm:flex-row items-stretch gap-2 pt-2">
-                                <input
-                                    className="border border-gray-300 placeholder-gray-400 focus:ring-2 focus:ring-primary focus:border-primary outline-none w-full sm:max-w-64 h-10 rounded px-3 transition-all text-gray-700 bg-white"
-                                    type="email"
-                                    placeholder="Enter your email"
-                                    required
-                                />
-                                <button type="submit" className="bg-primary hover:brightness-110 active:scale-95 transition-all w-full sm:w-28 h-10 text-white font-medium rounded text-sm shadow-sm cursor-pointer">
-                                    Subscribe
-                                </button>
-                            </form>
-                        </div>
-                    </div>
+                    {/* Kolona 3: Newsletter Forma */}
+                    <div className="md:col-span-4">
+                        <h3 className="text-[11px] font-bold uppercase tracking-widest text-slate-900 mb-5">
+                            Stay Updated
+                        </h3>
+                        <p className="text-sm text-slate-500 leading-relaxed mb-4">
+                            Get notified about seasonal rental discounts and new vehicles added to our fleet.
+                        </p>
 
+                        <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-2">
+                            <input
+                                type="email"
+                                required
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                disabled={loading}
+                                placeholder="Enter your email"
+                                className="flex-1 min-w-0 h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder-slate-400 outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5 transition-all disabled:opacity-60"
+                            />
+                            <button
+                                type="submit"
+                                disabled={loading}
+                                className="h-10 px-5 rounded-xl bg-slate-950 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-semibold tracking-wide transition-colors cursor-pointer shrink-0"
+                            >
+                                {loading ? "Saving..." : "Subscribe"}
+                            </button>
+                        </form>
+
+                        <p className="text-[11px] text-slate-400 mt-2.5">
+                            No spam. Unsubscribe anytime via email link or profile settings.
+                        </p>
+                    </div>
+                </div>
+
+                {/* Donja traka */}
+                <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+                    <p>
+                        © {new Date().getFullYear()} <span className="font-semibold text-slate-600">UrbanRide</span> — Ahmed Skopljak. All rights reserved.
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                        Sarajevo, Bosnia and Herzegovina
+                    </p>
                 </div>
             </div>
-
-            {/* Copyright sekcija */}
-            <p className="pt-8 text-center text-xs md:text-sm text-gray-400">
-                Copyright {new Date().getFullYear()} © <a href="https://prebuiltui.com" className="hover:underline hover:text-primary transition-colors">Ahmed Skopljak</a>. All Rights Reserved.
-            </p>
         </footer>
     );
 }

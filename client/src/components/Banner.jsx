@@ -1,6 +1,41 @@
-﻿import React from 'react';
+﻿import React, { useState } from 'react';
+import { useAppContext } from '../context/AppContext.jsx';
+import { toast } from 'react-hot-toast';
 
 function Banner() {
+    const { axios } = useAppContext();
+    const [email, setEmail] = useState('');
+    const [loading, setLoading] = useState(false);
+
+    const handleSubscribe = async (e) => {
+        e.preventDefault();
+
+        const trimmedEmail = email.trim();
+        if (!trimmedEmail) {
+            toast.error("Please enter your email address.");
+            return;
+        }
+
+        try {
+            setLoading(true);
+            const { data } = await axios.post('/api/Newsletter/subscribe', {
+                email: trimmedEmail
+            });
+
+            if (data.success) {
+                toast.success(data.message || "Thank you for subscribing!");
+                setEmail('');
+            } else {
+                toast.error(data.message || "Subscription failed.");
+            }
+        } catch (error) {
+            console.error(error);
+            toast.error(error.response?.data?.message || "Unable to subscribe right now.");
+        } finally {
+            setLoading(false);
+        }
+    };
+
     return (
         <section className="px-6 md:px-16 lg:px-24 xl:px-32 py-16 md:py-24">
             <div className="max-w-5xl mx-auto bg-white rounded-[2rem] p-8 md:p-16 shadow-[0_20px_50px_rgba(0,0,0,0.03)] border border-gray-100/80 relative overflow-hidden flex flex-col lg:flex-row items-center justify-between gap-10">
@@ -25,24 +60,32 @@ function Banner() {
 
                 {/* Čista dizajn forma */}
                 <div className="w-full lg:w-auto flex-1 max-w-md relative z-10">
-                    <form className="flex flex-col sm:flex-row items-stretch bg-gray-50 hover:bg-gray-100/50 focus-within:bg-white border border-gray-100 focus-within:border-primary/20 focus-within:shadow-[0_10px_30px_rgba(0,0,0,0.04)] rounded-2xl sm:rounded-full p-2 gap-2 transition-all duration-300 w-full" onSubmit={(e) => e.preventDefault()}>
+                    <form
+                        onSubmit={handleSubscribe}
+                        className="flex flex-col sm:flex-row items-stretch bg-gray-50 hover:bg-gray-100/50 focus-within:bg-white border border-gray-100 focus-within:border-primary/20 focus-within:shadow-[0_10px_30px_rgba(0,0,0,0.04)] rounded-2xl sm:rounded-full p-2 gap-2 transition-all duration-300 w-full"
+                    >
                         <div className="flex items-center gap-3 px-4 py-2 sm:py-0 flex-1 min-w-0">
                             <input
                                 type="email"
+                                required
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                disabled={loading}
                                 placeholder="Enter your email address"
-                                className="w-full bg-transparent outline-none text-sm font-medium text-gray-800 placeholder-gray-400"
+                                className="w-full bg-transparent outline-none text-sm font-medium text-gray-800 placeholder-gray-400 disabled:opacity-60"
                             />
                         </div>
                         <button
-                            type="button"
-                            className="cursor-pointer bg-primary hover:bg-primary-dull text-white text-sm font-semibold px-6 py-3.5 sm:py-3 rounded-xl sm:rounded-full shadow-md hover:shadow-lg hover:shadow-primary/10 transition-all duration-200 shrink-0"
+                            type="submit"
+                            disabled={loading}
+                            className="cursor-pointer bg-primary hover:bg-primary-dull disabled:opacity-60 text-white text-sm font-semibold px-6 py-3.5 sm:py-3 rounded-xl sm:rounded-full shadow-md hover:shadow-lg hover:shadow-primary/10 transition-all duration-200 shrink-0"
                         >
-                            Subscribe
+                            {loading ? "Subscribing..." : "Subscribe"}
                         </button>
                     </form>
 
                     <p className="text-[11px] text-gray-400 text-center lg:text-left mt-3 font-medium">
-                        No spam. Unsubscribe at any time.
+                        No spam. Unsubscribe anytime via email link or profile settings.
                     </p>
                 </div>
 
