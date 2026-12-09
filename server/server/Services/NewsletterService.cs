@@ -133,4 +133,43 @@ public class NewsletterService : INewsletterService
             .OrderByDescending(s => s.SubscribedAt)
             .ToListAsync();
     }
+    
+    public async Task<(bool Success, bool IsActive, string Message)> ToggleSubscriberStatusByIdAsync(int id)
+    {
+        var subscriber = await _context.NewsletterSubscribers.FindAsync(id);
+        if (subscriber == null)
+            return (false, false, "Subscriber not found.");
+
+        subscriber.IsActive = !subscriber.IsActive;
+        if (subscriber.IsActive)
+        {
+            subscriber.SubscribedAt = DateTime.UtcNow;
+            subscriber.UnsubscribeToken = Guid.NewGuid();
+        }
+
+        await _context.SaveChangesAsync();
+
+        return (
+            true,
+            subscriber.IsActive,
+            subscriber.IsActive
+                ? "Subscriber has been activated."
+                : "Subscriber has been deactivated."
+        );
+    }
+
+    public async Task<(bool Success, string Message)> DeleteSubscriberAsync(int id)
+    {
+        var subscriber = await _context.NewsletterSubscribers.FindAsync(id);
+        if (subscriber == null)
+            return (false, "Subscriber not found.");
+
+        if (subscriber.IsActive)
+            return (false, "Deactivate the subscriber before permanently deleting the record.");
+
+        _context.NewsletterSubscribers.Remove(subscriber);
+        await _context.SaveChangesAsync();
+
+        return (true, "Inactive subscriber record permanently deleted.");
+    }
 }

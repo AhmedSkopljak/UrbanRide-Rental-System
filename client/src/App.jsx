@@ -17,6 +17,7 @@ import { Toaster } from "react-hot-toast";
 import { useAppContext } from "./context/AppContext.jsx";
 import { AdminOnlyRoute, PublicAndUserRoute } from "./components/RouteGuards.jsx";
 import ManageUsers from "./pages/admin/ManageUsers.jsx";
+import ManageNewsletter from "./pages/admin/ManageNewsletter.jsx";
 
 function App() {
     const { showLogin, isAdmin } = useAppContext();
@@ -46,6 +47,7 @@ function App() {
                         <Route path="manage-cars" element={<ManageCars />} />
                         <Route path="manage-reservations" element={<ManageReservations />} />
                         <Route path="manage-users" element={<ManageUsers />} />
+                        <Route path="newsletter" element={<ManageNewsletter />} />
                     </Route>
                 </Route>
             </Routes>

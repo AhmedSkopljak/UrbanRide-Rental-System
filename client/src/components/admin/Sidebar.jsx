@@ -48,6 +48,12 @@ function Sidebar() {
             path: "/admin/manage-users",
             icon: assets.users_icon,
             coloredIcon: assets.users_icon
+        },
+        {
+            name: "Newsletter",
+            path: "/admin/newsletter",
+            icon: assets.listIcon || assets.dashboardIcon,
+            coloredIcon: assets.listIconColored || assets.dashboardIconColored
         }
     ];
 
