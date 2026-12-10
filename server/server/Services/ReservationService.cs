@@ -257,6 +257,12 @@ public class ReservationService : IReservationService
                 return (false, $"Rezervaciju sa statusom '{reservation.Status}' nije moguće otkazati.");
             }
 
+            // 24-hour cancellation policy
+            if (reservation.PickupDate <= DateTime.UtcNow.AddHours(24))
+            {
+                return (false, "Rezervaciju nije moguće otkazati manje od 24 sata prije zakazanog preuzimanja vozila.");
+            }
+
             reservation.Status = ReservationStatus.Cancelled;
             await _dbContext.SaveChangesAsync();
 

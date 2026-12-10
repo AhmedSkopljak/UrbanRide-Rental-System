@@ -26,6 +26,16 @@ const formatStatusLabel = (statusText) => {
     return statusText;
 };
 
+// Provjera da li je ostalo manje od 24h do preuzimanja vozila
+const isWithin24HoursOfPickup = (pickupDateStr) => {
+    if (!pickupDateStr) return true;
+    const pickupTime = new Date(pickupDateStr).getTime();
+    if (Number.isNaN(pickupTime)) return true;
+
+    const hoursRemaining = (pickupTime - Date.now()) / (1000 * 60 * 60);
+    return hoursRemaining <= 24;
+};
+
 function MyReservations() {
     const { axios, currency, token, setShowLogin } = useAppContext();
     const navigate = useNavigate();
@@ -159,9 +169,12 @@ function MyReservations() {
                         const resId = reservation.id ?? reservation._id;
                         const car = reservation.car || {};
                         const carImage = car.image || car.imageUrl;
-                        const totalPrice = reservation.totalPrice ?? reservation.price ?? 0;
+                        const totalPrice = Number(reservation.totalPrice ?? reservation.price ?? 0).toFixed(2);
                         const statusText = normalizeStatus(reservation.status);
-                        const canCancel = ['pending', 'confirmed'].includes(statusText.toLowerCase());
+
+                        const isActiveStatus = ['pending', 'confirmed'].includes(statusText.toLowerCase());
+                        const lockedBy24hPolicy = isActiveStatus && isWithin24HoursOfPickup(reservation.pickupDate);
+                        const canCancel = isActiveStatus && !lockedBy24hPolicy;
 
                         return (
                             <div
@@ -247,6 +260,12 @@ function MyReservations() {
                                             >
                                                 {cancellingId === resId ? "Cancelling..." : "Cancel Booking"}
                                             </button>
+                                        )}
+
+                                        {lockedBy24hPolicy && (
+                                            <span className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200/80 px-2.5 py-1 rounded-lg">
+                                                Cancellation locked (&lt;24h to pickup)
+                                            </span>
                                         )}
 
                                         {reservation.createdAt && (
