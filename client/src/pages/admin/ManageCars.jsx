@@ -15,6 +15,8 @@ function ManageCars() {
 
     // State za Edit modal
     const [editingCar, setEditingCar] = useState(null);
+    const [newImageFile, setNewImageFile] = useState(null);
+    const [newImagePreview, setNewImagePreview] = useState(null);
     const [isUpdating, setIsUpdating] = useState(false);
 
     // 1. Dohvaćanje svih automobila iz baze
@@ -49,6 +51,15 @@ function ManageCars() {
             setCurrentPage(totalPages);
         }
     }, [cars.length, currentPage]);
+
+    // Oslobodi object URL iz memorije kada se promijeni ili zatvori preview
+    useEffect(() => {
+        return () => {
+            if (newImagePreview) {
+                URL.revokeObjectURL(newImagePreview);
+            }
+        };
+    }, [newImagePreview]);
 
     const paginatedCars = useMemo(() => {
         const start = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -94,6 +105,8 @@ function ManageCars() {
 
     // Otvaranje modala sa normalizovanim poljima
     const openEditModal = (car) => {
+        setNewImageFile(null);
+        setNewImagePreview(null);
         setEditingCar({
             ...car,
             fuelType: car.fuelType || car.fuel_type || 'Petrol',
@@ -101,30 +114,55 @@ function ManageCars() {
         });
     };
 
-    // 4. Spremanje izmjena iz Edit modala
+    const closeEditModal = () => {
+        setEditingCar(null);
+        setNewImageFile(null);
+        setNewImagePreview(null);
+    };
+
+    const handleImageSelect = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        setNewImageFile(file);
+        setNewImagePreview(URL.createObjectURL(file));
+    };
+
+    const clearSelectedImage = () => {
+        setNewImageFile(null);
+        setNewImagePreview(null);
+    };
+
+    // 4. Spremanje izmjena iz Edit modala (multipart/form-data)
     const handleUpdateCar = async (e) => {
         e.preventDefault();
         if (!editingCar || isUpdating) return;
 
         setIsUpdating(true);
         try {
-            const payload = {
-                brand: editingCar.brand.trim(),
-                model: editingCar.model.trim(),
-                year: Number(editingCar.year),
-                pricePerDay: Number(editingCar.pricePerDay),
-                category: editingCar.category,
-                transmission: editingCar.transmission,
-                fuelType: editingCar.fuelType,
-                seatingCapacity: Number(editingCar.seatingCapacity),
-                location: editingCar.location,
-                description: editingCar.description.trim()
-            };
+            const formData = new FormData();
+            formData.append('brand', editingCar.brand.trim());
+            formData.append('model', editingCar.model.trim());
+            formData.append('year', String(Number(editingCar.year)));
+            formData.append('pricePerDay', String(Number(editingCar.pricePerDay)));
+            formData.append('category', editingCar.category);
+            formData.append('transmission', editingCar.transmission);
+            formData.append('fuelType', editingCar.fuelType);
+            formData.append('seatingCapacity', String(Number(editingCar.seatingCapacity)));
+            formData.append('location', editingCar.location);
+            formData.append('description', editingCar.description.trim());
 
-            const { data } = await axios.put(`/api/Admin/update-car/${editingCar.id}`, payload);
+            if (newImageFile) {
+                formData.append('image', newImageFile);
+            }
+
+            const { data } = await axios.put(`/api/Admin/update-car/${editingCar.id}`, formData, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
+
             if (data.success || data.Message || data.message) {
                 toast.success(data.message || data.Message || "Car updated successfully");
-                setEditingCar(null);
+                closeEditModal();
                 await fetchAdminCars();
                 if (refreshGlobalCars) await refreshGlobalCars();
             } else {
@@ -291,7 +329,8 @@ function ManageCars() {
                                 Edit {editingCar.brand} {editingCar.model}
                             </h2>
                             <button
-                                onClick={() => setEditingCar(null)}
+                                type="button"
+                                onClick={closeEditModal}
                                 className="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer"
                             >
                                 ✕
@@ -299,6 +338,48 @@ function ManageCars() {
                         </div>
 
                         <form onSubmit={handleUpdateCar} className="space-y-4">
+                            {/* Sekcija za zamjenu slike */}
+                            <div className="flex items-center gap-4 p-3.5 bg-slate-50/70 border border-slate-100 rounded-xl">
+                                <div className="w-24 h-16 rounded-lg overflow-hidden border border-slate-200 bg-white shrink-0">
+                                    <img
+                                        src={newImagePreview || editingCar.image || editingCar.imageUrl}
+                                        alt={`${editingCar.brand} ${editingCar.model}`}
+                                        className="w-full h-full object-cover"
+                                    />
+                                </div>
+
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-xs font-semibold text-slate-800">
+                                        {newImageFile ? 'New image selected' : 'Vehicle Photo'}
+                                    </p>
+                                    <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                                        {newImageFile ? newImageFile.name : 'Optional — keep current photo or upload a replacement'}
+                                    </p>
+
+                                    <div className="flex items-center gap-2 mt-2">
+                                        <label className="px-3 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer transition-colors">
+                                            Change Photo
+                                            <input
+                                                type="file"
+                                                accept="image/*"
+                                                onChange={handleImageSelect}
+                                                className="hidden"
+                                            />
+                                        </label>
+
+                                        {newImageFile && (
+                                            <button
+                                                type="button"
+                                                onClick={clearSelectedImage}
+                                                className="px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer transition-colors"
+                                            >
+                                                Undo
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+
                             <CarFormFields
                                 car={editingCar}
                                 onChange={(field, value) => setEditingCar(prev => ({ ...prev, [field]: value }))}
@@ -309,7 +390,7 @@ function ManageCars() {
                             <div className="flex items-center justify-end gap-3 pt-2">
                                 <button
                                     type="button"
-                                    onClick={() => setEditingCar(null)}
+                                    onClick={closeEditModal}
                                     className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 cursor-pointer"
                                 >
                                     Cancel

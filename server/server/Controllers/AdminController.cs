@@ -85,7 +85,8 @@ public class AdminController : ControllerBase
     }
 
     [HttpPut("update-car/{id}")]
-    public async Task<IActionResult> UpdateCar(int id, [FromBody] UpdateCarDto carDto)
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> UpdateCar(int id, [FromForm] UpdateCarDto carDto)
     {
         if (!ModelState.IsValid)
         {
@@ -96,7 +97,7 @@ public class AdminController : ControllerBase
 
         if (!result.Success)
         {
-            return NotFound(new { Success = false, Message = result.Message });
+            return BadRequest(new { Success = false, Message = result.Message });
         }
 
         return Ok(new

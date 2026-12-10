@@ -191,6 +191,11 @@ public class AdminService : IAdminService
                 return (false, "Vozilo nije pronađeno.", null);
             }
 
+            if (carDto.Image != null && carDto.Image.Length > 0)
+            {
+                car.Image = await _imageService.UploadImageAsync(carDto.Image);
+            }
+
             car.Brand = carDto.Brand;
             car.Model = carDto.Model;
             car.Year = carDto.Year;
@@ -205,6 +210,10 @@ public class AdminService : IAdminService
             await _dbContext.SaveChangesAsync();
 
             return (true, "Vozilo uspješno ažurirano.", car);
+        }
+        catch (ArgumentException e)
+        {
+            return (false, e.Message, null);
         }
         catch (Exception e)
         {
