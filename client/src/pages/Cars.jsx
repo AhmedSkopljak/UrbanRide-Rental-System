@@ -2,9 +2,12 @@
 import Title from "../components/Title.jsx";
 import { assets } from "../assets/assets.js";
 import CarCard from "../components/CarCard.jsx";
+import Pagination from "../components/Pagination.jsx";
 import { useSearchParams } from "react-router-dom";
 import { useAppContext } from "../context/AppContext.jsx";
 import { toast } from "react-hot-toast";
+
+const ITEMS_PER_PAGE = 9;
 
 function Cars() {
     const [searchParams, setSearchParams] = useSearchParams();
@@ -19,6 +22,7 @@ function Cars() {
     const [input, setInput] = useState(urlSearch);
     const [filteredCars, setFilteredCars] = useState([]);
     const [loading, setLoading] = useState(false);
+    const [currentPage, setCurrentPage] = useState(1);
 
     // State za prošireni filter panel
     const [showFilters, setShowFilters] = useState(false);
@@ -149,6 +153,17 @@ function Cars() {
             return true;
         });
     }, [filteredCars, input, selectedBrand, selectedCategory, selectedFuel, selectedTransmission, minSeats, maxPrice]);
+
+    // Resetuj na 1. stranicu kad se promijene filteri ili pretraga
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [filteredCars, input, selectedBrand, selectedCategory, selectedFuel, selectedTransmission, minSeats, maxPrice]);
+
+    // Vozila za trenutnu stranicu
+    const paginatedCars = useMemo(() => {
+        const start = (currentPage - 1) * ITEMS_PER_PAGE;
+        return displayedCars.slice(start, start + ITEMS_PER_PAGE);
+    }, [displayedCars, currentPage]);
 
     return (
         <div className="bg-white min-h-screen">
@@ -469,13 +484,22 @@ function Cars() {
                         )}
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-                        {displayedCars.map((car) => (
-                            <div key={car.id ?? car._id}>
-                                <CarCard car={car} />
-                            </div>
-                        ))}
-                    </div>
+                    <>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+                            {paginatedCars.map((car) => (
+                                <div key={car.id ?? car._id}>
+                                    <CarCard car={car} />
+                                </div>
+                            ))}
+                        </div>
+
+                        <Pagination
+                            currentPage={currentPage}
+                            totalItems={displayedCars.length}
+                            itemsPerPage={ITEMS_PER_PAGE}
+                            onPageChange={setCurrentPage}
+                        />
+                    </>
                 )}
             </div>
         </div>

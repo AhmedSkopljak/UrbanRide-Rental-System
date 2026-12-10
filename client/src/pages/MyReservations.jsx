@@ -1,6 +1,7 @@
-﻿import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import { assets } from "../assets/assets.js";
 import Title from "../components/Title.jsx";
+import Pagination from "../components/Pagination.jsx";
 import { useAppContext } from "../context/AppContext.jsx";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
@@ -26,7 +27,6 @@ const formatStatusLabel = (statusText) => {
     return statusText;
 };
 
-// Provjera da li je ostalo manje od 24h do preuzimanja vozila
 const isWithin24HoursOfPickup = (pickupDateStr) => {
     if (!pickupDateStr) return true;
     const pickupTime = new Date(pickupDateStr).getTime();
@@ -36,6 +36,15 @@ const isWithin24HoursOfPickup = (pickupDateStr) => {
     return hoursRemaining <= 24;
 };
 
+const FILTER_TABS = [
+    { key: 'all', label: 'All' },
+    { key: 'active', label: 'Active' },
+    { key: 'completed', label: 'Completed' },
+    { key: 'cancelled', label: 'Cancelled' },
+];
+
+const ITEMS_PER_PAGE = 5;
+
 function MyReservations() {
     const { axios, currency, token, setShowLogin } = useAppContext();
     const navigate = useNavigate();
@@ -43,6 +52,8 @@ function MyReservations() {
     const [reservations, setReservations] = useState([]);
     const [loading, setLoading] = useState(true);
     const [cancellingId, setCancellingId] = useState(null);
+    const [activeFilter, setActiveFilter] = useState('all');
+    const [currentPage, setCurrentPage] = useState(1);
 
     const fetchMyReservations = async () => {
         if (!token) {
@@ -74,6 +85,26 @@ function MyReservations() {
     useEffect(() => {
         fetchMyReservations();
     }, [token]);
+
+    // Resetuj stranicu na 1 kad promijeniš filter
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [activeFilter]);
+
+    const filteredReservations = useMemo(() => {
+        return reservations.filter((res) => {
+            const st = normalizeStatus(res.status).toLowerCase();
+            if (activeFilter === 'active') return st === 'pending' || st === 'confirmed';
+            if (activeFilter === 'completed') return st === 'completed';
+            if (activeFilter === 'cancelled') return st === 'cancelled' || st === 'noshow';
+            return true;
+        });
+    }, [reservations, activeFilter]);
+
+    const paginatedReservations = useMemo(() => {
+        const start = (currentPage - 1) * ITEMS_PER_PAGE;
+        return filteredReservations.slice(start, start + ITEMS_PER_PAGE);
+    }, [filteredReservations, currentPage]);
 
     const handleCancelReservation = async (reservationId) => {
         const confirmed = window.confirm("Are you sure you want to cancel this reservation?");
@@ -164,121 +195,176 @@ function MyReservations() {
                     </button>
                 </div>
             ) : (
-                <div className="space-y-6 mt-12">
-                    {reservations.map((reservation, index) => {
-                        const resId = reservation.id ?? reservation._id;
-                        const car = reservation.car || {};
-                        const carImage = car.image || car.imageUrl;
-                        const totalPrice = Number(reservation.totalPrice ?? reservation.price ?? 0).toFixed(2);
-                        const statusText = normalizeStatus(reservation.status);
+                <>
+                    {/* Filter tabovi */}
+                    <div className="mt-8 flex flex-wrap items-center gap-2">
+                        {FILTER_TABS.map((tab) => {
+                            const count = reservations.filter((r) => {
+                                const st = normalizeStatus(r.status).toLowerCase();
+                                if (tab.key === 'active') return st === 'pending' || st === 'confirmed';
+                                if (tab.key === 'completed') return st === 'completed';
+                                if (tab.key === 'cancelled') return st === 'cancelled' || st === 'noshow';
+                                return true;
+                            }).length;
 
-                        const isActiveStatus = ['pending', 'confirmed'].includes(statusText.toLowerCase());
-                        const lockedBy24hPolicy = isActiveStatus && isWithin24HoursOfPickup(reservation.pickupDate);
-                        const canCancel = isActiveStatus && !lockedBy24hPolicy;
+                            const isSelected = activeFilter === tab.key;
 
-                        return (
-                            <div
-                                key={resId ?? index}
-                                className="grid grid-cols-1 md:grid-cols-4 gap-6 lg:gap-8 p-6 bg-white border border-slate-100 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 items-start"
-                            >
-                                {/* Slika i naziv vozila */}
-                                <div className="md:col-span-1">
-                                    <div
-                                        onClick={() => car.id && navigate(`/car-details/${car.id}`)}
-                                        className={`rounded-xl overflow-hidden border border-slate-100 shadow-xs bg-slate-50 ${
-                                            car.id ? 'cursor-pointer' : ''
+                            return (
+                                <button
+                                    key={tab.key}
+                                    type="button"
+                                    onClick={() => setActiveFilter(tab.key)}
+                                    className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                                        isSelected
+                                            ? 'bg-slate-950 text-white shadow-xs'
+                                            : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                                    }`}
+                                >
+                                    <span>{tab.label}</span>
+                                    <span
+                                        className={`px-1.5 py-0.5 rounded-md text-[10px] ${
+                                            isSelected
+                                                ? 'bg-white/20 text-white'
+                                                : 'bg-slate-100 text-slate-500'
                                         }`}
                                     >
-                                        <img
-                                            src={carImage}
-                                            alt={`${car.brand} ${car.model}`}
-                                            className="w-full h-auto aspect-[16/10] object-cover hover:scale-[1.03] transition-transform duration-500"
-                                        />
-                                    </div>
-                                    <h2 className="text-base font-semibold text-slate-950 mt-4 tracking-tight">
-                                        {car.brand} {car.model}
-                                    </h2>
-                                    <p className="text-xs text-slate-400 font-medium mt-1">
-                                        {car.year} • {car.category}
-                                    </p>
-                                </div>
+                                        {count}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
 
-                                {/* Detalji rezervacije */}
-                                <div className="md:col-span-2 space-y-4">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <span className="px-2.5 py-1 bg-slate-50 border border-slate-100 rounded-md text-xs font-semibold text-slate-600">
-                                            Booking #{resId ?? index + 1}
-                                        </span>
-                                        <span className={`px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-md border ${getStatusStyle(statusText)}`}>
-                                            {formatStatusLabel(statusText)}
-                                        </span>
-                                    </div>
+                    {filteredReservations.length === 0 ? (
+                        <div className="mt-8 p-10 bg-slate-50/70 border border-slate-100 rounded-2xl text-center">
+                            <p className="text-sm font-semibold text-slate-700">
+                                No reservations in this category
+                            </p>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="space-y-6 mt-6">
+                                {paginatedReservations.map((reservation, index) => {
+                                    const resId = reservation.id ?? reservation._id;
+                                    const car = reservation.car || {};
+                                    const carImage = car.image || car.imageUrl;
+                                    const totalPrice = Number(reservation.totalPrice ?? reservation.price ?? 0).toFixed(2);
+                                    const statusText = normalizeStatus(reservation.status);
 
-                                    <div className="space-y-3 pt-2">
-                                        <div className="flex items-start gap-3">
-                                            <div className="flex items-center justify-center size-7 bg-slate-50 rounded-lg border border-slate-100 shrink-0 mt-0.5">
-                                                <img src={assets.calendar_icon_colored} alt="" className="w-3.5 h-3.5 opacity-80" />
-                                            </div>
-                                            <div>
-                                                <p className="text-[11px] uppercase tracking-wider font-bold text-slate-400">Rental Period</p>
-                                                <p className="font-semibold text-slate-700 mt-0.5">
-                                                    {reservation.pickupDate?.split('T')[0]}
-                                                    <span className="text-slate-400 font-normal mx-1.5">to</span>
-                                                    {reservation.returnDate?.split('T')[0]}
+                                    const isActiveStatus = ['pending', 'confirmed'].includes(statusText.toLowerCase());
+                                    const lockedBy24hPolicy = isActiveStatus && isWithin24HoursOfPickup(reservation.pickupDate);
+                                    const canCancel = isActiveStatus && !lockedBy24hPolicy;
+
+                                    return (
+                                        <div
+                                            key={resId ?? index}
+                                            className="grid grid-cols-1 md:grid-cols-4 gap-6 lg:gap-8 p-6 bg-white border border-slate-100 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 items-start"
+                                        >
+                                            <div className="md:col-span-1">
+                                                <div
+                                                    onClick={() => car.id && navigate(`/car-details/${car.id}`)}
+                                                    className={`rounded-xl overflow-hidden border border-slate-100 shadow-xs bg-slate-50 ${
+                                                        car.id ? 'cursor-pointer' : ''
+                                                    }`}
+                                                >
+                                                    <img
+                                                        src={carImage}
+                                                        alt={`${car.brand} ${car.model}`}
+                                                        className="w-full h-auto aspect-[16/10] object-cover hover:scale-[1.03] transition-transform duration-500"
+                                                    />
+                                                </div>
+                                                <h2 className="text-base font-semibold text-slate-950 mt-4 tracking-tight">
+                                                    {car.brand} {car.model}
+                                                </h2>
+                                                <p className="text-xs text-slate-400 font-medium mt-1">
+                                                    {car.year} • {car.category}
                                                 </p>
                                             </div>
-                                        </div>
 
-                                        <div className="flex items-start gap-3">
-                                            <div className="flex items-center justify-center size-7 bg-slate-50 rounded-lg border border-slate-100 shrink-0 mt-0.5">
-                                                <img src={assets.location_icon_colored} alt="" className="w-3.5 h-3.5 opacity-80" />
+                                            <div className="md:col-span-2 space-y-4">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <span className="px-2.5 py-1 bg-slate-50 border border-slate-100 rounded-md text-xs font-semibold text-slate-600">
+                                                        Booking #{resId ?? index + 1}
+                                                    </span>
+                                                    <span className={`px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-md border ${getStatusStyle(statusText)}`}>
+                                                        {formatStatusLabel(statusText)}
+                                                    </span>
+                                                </div>
+
+                                                <div className="space-y-3 pt-2">
+                                                    <div className="flex items-start gap-3">
+                                                        <div className="flex items-center justify-center size-7 bg-slate-50 rounded-lg border border-slate-100 shrink-0 mt-0.5">
+                                                            <img src={assets.calendar_icon_colored} alt="" className="w-3.5 h-3.5 opacity-80" />
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-[11px] uppercase tracking-wider font-bold text-slate-400">Rental Period</p>
+                                                            <p className="font-semibold text-slate-700 mt-0.5">
+                                                                {reservation.pickupDate?.split('T')[0]}
+                                                                <span className="text-slate-400 font-normal mx-1.5">to</span>
+                                                                {reservation.returnDate?.split('T')[0]}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="flex items-start gap-3">
+                                                        <div className="flex items-center justify-center size-7 bg-slate-50 rounded-lg border border-slate-100 shrink-0 mt-0.5">
+                                                            <img src={assets.location_icon_colored} alt="" className="w-3.5 h-3.5 opacity-80" />
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-[11px] uppercase tracking-wider font-bold text-slate-400">Pickup Location</p>
+                                                            <p className="font-semibold text-slate-700 mt-0.5">{car.location}</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
-                                            <div>
-                                                <p className="text-[11px] uppercase tracking-wider font-bold text-slate-400">Pickup Location</p>
-                                                <p className="font-semibold text-slate-700 mt-0.5">{car.location}</p>
+
+                                            <div className="md:col-span-1 md:text-right h-full flex flex-col md:justify-between justify-start gap-4 md:pt-1">
+                                                <div>
+                                                    <p className="text-[11px] uppercase tracking-wider font-bold text-slate-400">Total Price</p>
+                                                    <h1 className="text-2xl font-bold text-primary mt-0.5 tracking-tight">
+                                                        {currency}{totalPrice}
+                                                    </h1>
+                                                </div>
+
+                                                <div className="flex flex-col md:items-end gap-2.5 md:mt-auto">
+                                                    {canCancel && (
+                                                        <button
+                                                            type="button"
+                                                            disabled={cancellingId === resId}
+                                                            onClick={() => handleCancelReservation(resId)}
+                                                            className="px-3.5 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                                                        >
+                                                            {cancellingId === resId ? "Cancelling..." : "Cancel Booking"}
+                                                        </button>
+                                                    )}
+
+                                                    {lockedBy24hPolicy && (
+                                                        <span className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200/80 px-2.5 py-1 rounded-lg">
+                                                            Cancellation locked (&lt;24h to pickup)
+                                                        </span>
+                                                    )}
+
+                                                    {reservation.createdAt && (
+                                                        <p className="text-xs text-slate-400 font-medium">
+                                                            Reserved on {reservation.createdAt.split('T')[0]}
+                                                        </p>
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                </div>
-
-                                {/* Cijena, datum i otkazivanje */}
-                                <div className="md:col-span-1 md:text-right h-full flex flex-col md:justify-between justify-start gap-4 md:pt-1">
-                                    <div>
-                                        <p className="text-[11px] uppercase tracking-wider font-bold text-slate-400">Total Price</p>
-                                        <h1 className="text-2xl font-bold text-primary mt-0.5 tracking-tight">
-                                            {currency}{totalPrice}
-                                        </h1>
-                                    </div>
-
-                                    <div className="flex flex-col md:items-end gap-2.5 md:mt-auto">
-                                        {canCancel && (
-                                            <button
-                                                type="button"
-                                                disabled={cancellingId === resId}
-                                                onClick={() => handleCancelReservation(resId)}
-                                                className="px-3.5 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
-                                            >
-                                                {cancellingId === resId ? "Cancelling..." : "Cancel Booking"}
-                                            </button>
-                                        )}
-
-                                        {lockedBy24hPolicy && (
-                                            <span className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200/80 px-2.5 py-1 rounded-lg">
-                                                Cancellation locked (&lt;24h to pickup)
-                                            </span>
-                                        )}
-
-                                        {reservation.createdAt && (
-                                            <p className="text-xs text-slate-400 font-medium">
-                                                Reserved on {reservation.createdAt.split('T')[0]}
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
+                                    );
+                                })}
                             </div>
-                        );
-                    })}
-                </div>
+
+                            <Pagination
+                                currentPage={currentPage}
+                                totalItems={filteredReservations.length}
+                                itemsPerPage={ITEMS_PER_PAGE}
+                                onPageChange={setCurrentPage}
+                            />
+                        </>
+                    )}
+                </>
             )}
         </div>
     );
