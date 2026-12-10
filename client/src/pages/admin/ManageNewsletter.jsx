@@ -1,6 +1,10 @@
 ﻿import React, { useEffect, useMemo, useState } from 'react';
 import { useAppContext } from '../../context/AppContext.jsx';
+import FilterTabs from '../../components/FilterTabs.jsx';
+import Pagination from '../../components/Pagination.jsx';
 import { toast } from 'react-hot-toast';
+
+const ITEMS_PER_PAGE = 8;
 
 function ManageNewsletter() {
     const { axios } = useAppContext();
@@ -10,6 +14,7 @@ function ManageNewsletter() {
     const [search, setSearch] = useState('');
     const [filterStatus, setFilterStatus] = useState('All');
     const [processingId, setProcessingId] = useState(null);
+    const [currentPage, setCurrentPage] = useState(1);
 
     const fetchSubscribers = async () => {
         try {
@@ -39,6 +44,12 @@ function ManageNewsletter() {
         return { total, active, inactive };
     }, [subscribers]);
 
+    const filterTabs = useMemo(() => [
+        { key: 'All', label: 'All', count: stats.total },
+        { key: 'Active', label: 'Active', count: stats.active },
+        { key: 'Unsubscribed', label: 'Unsubscribed', count: stats.inactive }
+    ], [stats]);
+
     const filteredSubscribers = useMemo(() => {
         return subscribers.filter(s => {
             const matchesSearch =
@@ -51,6 +62,24 @@ function ManageNewsletter() {
             return true;
         });
     }, [subscribers, search, filterStatus]);
+
+    // Resetuj na 1. stranicu kada se promijeni pretraga ili filter tab
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [search, filterStatus]);
+
+    // Vrati na prethodnu stranicu ako se obriše jedina preostala stavka na zadnjoj stranici
+    useEffect(() => {
+        const totalPages = Math.max(1, Math.ceil(filteredSubscribers.length / ITEMS_PER_PAGE));
+        if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [filteredSubscribers.length, currentPage]);
+
+    const paginatedSubscribers = useMemo(() => {
+        const start = (currentPage - 1) * ITEMS_PER_PAGE;
+        return filteredSubscribers.slice(start, start + ITEMS_PER_PAGE);
+    }, [filteredSubscribers, currentPage]);
 
     const handleToggleStatus = async (subscriber) => {
         if (processingId) return;
@@ -194,22 +223,11 @@ function ManageNewsletter() {
 
             {/* Filteri i pretraga */}
             <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-                <div className="flex flex-wrap gap-2">
-                    {['All', 'Active', 'Unsubscribed'].map(tab => (
-                        <button
-                            key={tab}
-                            type="button"
-                            onClick={() => setFilterStatus(tab)}
-                            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
-                                filterStatus === tab
-                                    ? 'bg-slate-950 text-white border-slate-950'
-                                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                            }`}
-                        >
-                            {tab}
-                        </button>
-                    ))}
-                </div>
+                <FilterTabs
+                    tabs={filterTabs}
+                    activeTab={filterStatus}
+                    onTabChange={setFilterStatus}
+                />
 
                 <input
                     type="text"
@@ -242,7 +260,7 @@ function ManageNewsletter() {
                             </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 text-xs">
-                            {filteredSubscribers.map(sub => {
+                            {paginatedSubscribers.map(sub => {
                                 const isBusy = processingId === sub.id;
 
                                 return (
@@ -258,15 +276,15 @@ function ManageNewsletter() {
                                         </td>
 
                                         <td className="py-4 px-4">
-                                                <span
-                                                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider border ${
-                                                        sub.isActive
-                                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                                            : 'bg-slate-100 text-slate-600 border-slate-200'
-                                                    }`}
-                                                >
-                                                    {sub.isActive ? 'Active' : 'Unsubscribed'}
-                                                </span>
+                                            <span
+                                                className={`px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider border ${
+                                                    sub.isActive
+                                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                                        : 'bg-slate-100 text-slate-600 border-slate-200'
+                                                }`}
+                                            >
+                                                {sub.isActive ? 'Active' : 'Unsubscribed'}
+                                            </span>
                                         </td>
 
                                         <td className="py-4 px-5 text-right whitespace-nowrap space-x-2">
@@ -302,6 +320,15 @@ function ManageNewsletter() {
                     </div>
                 )}
             </div>
+
+            {!loading && filteredSubscribers.length > 0 && (
+                <Pagination
+                    currentPage={currentPage}
+                    totalItems={filteredSubscribers.length}
+                    itemsPerPage={ITEMS_PER_PAGE}
+                    onPageChange={setCurrentPage}
+                />
+            )}
         </div>
     );
 }

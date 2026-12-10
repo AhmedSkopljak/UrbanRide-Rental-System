@@ -1,6 +1,10 @@
 ﻿import React, { useEffect, useMemo, useState } from 'react';
 import { useAppContext } from "../../context/AppContext.jsx";
+import FilterTabs from "../../components/FilterTabs.jsx";
+import Pagination from "../../components/Pagination.jsx";
 import { toast } from "react-hot-toast";
+
+const ITEMS_PER_PAGE = 8;
 
 const VERIFICATION_MAP = {
     0: 'Unverified',
@@ -8,6 +12,14 @@ const VERIFICATION_MAP = {
     2: 'Verified',
     3: 'Rejected'
 };
+
+const BASE_FILTER_TABS = [
+    { key: 'All', label: 'All' },
+    { key: 'Pending', label: 'Pending' },
+    { key: 'Verified', label: 'Verified' },
+    { key: 'Rejected', label: 'Rejected' },
+    { key: 'Unverified', label: 'Unverified' }
+];
 
 const normalizeVerification = (val) => {
     if (val === null || val === undefined) return 'Unverified';
@@ -24,6 +36,7 @@ function ManageUsers() {
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [filterStatus, setFilterStatus] = useState('All');
+    const [currentPage, setCurrentPage] = useState(1);
 
     // Modal za pregled vozačke dozvole i verifikaciju
     const [selectedDriver, setSelectedDriver] = useState(null);
@@ -51,6 +64,15 @@ function ManageUsers() {
         fetchDrivers();
     }, []);
 
+    const filterTabs = useMemo(() => {
+        return BASE_FILTER_TABS.map(tab => ({
+            ...tab,
+            count: tab.key === 'All'
+                ? drivers.length
+                : drivers.filter(d => normalizeVerification(d.verificationStatus).toLowerCase() === tab.key.toLowerCase()).length
+        }));
+    }, [drivers]);
+
     const filteredDrivers = useMemo(() => {
         return drivers.filter(d => {
             const vStatus = normalizeVerification(d.verificationStatus);
@@ -66,6 +88,24 @@ function ManageUsers() {
             return vStatus.toLowerCase() === filterStatus.toLowerCase();
         });
     }, [drivers, search, filterStatus]);
+
+    // Resetuj na 1. stranicu kada se promijeni pretraga ili filter tab
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [search, filterStatus]);
+
+    // Vrati na prethodnu stranicu ako se broj stavki u trenutnom tabu smanji
+    useEffect(() => {
+        const totalPages = Math.max(1, Math.ceil(filteredDrivers.length / ITEMS_PER_PAGE));
+        if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [filteredDrivers.length, currentPage]);
+
+    const paginatedDrivers = useMemo(() => {
+        const start = (currentPage - 1) * ITEMS_PER_PAGE;
+        return filteredDrivers.slice(start, start + ITEMS_PER_PAGE);
+    }, [filteredDrivers, currentPage]);
 
     const pendingCount = useMemo(() => {
         return drivers.filter(d => normalizeVerification(d.verificationStatus) === 'Pending').length;
@@ -138,22 +178,11 @@ function ManageUsers() {
 
             {/* Filteri i pretraga */}
             <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-                <div className="flex flex-wrap gap-2">
-                    {['All', 'Pending', 'Verified', 'Rejected', 'Unverified'].map(tab => (
-                        <button
-                            key={tab}
-                            type="button"
-                            onClick={() => setFilterStatus(tab)}
-                            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
-                                filterStatus === tab
-                                    ? 'bg-slate-950 text-white border-slate-950'
-                                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                            }`}
-                        >
-                            {tab}
-                        </button>
-                    ))}
-                </div>
+                <FilterTabs
+                    tabs={filterTabs}
+                    activeTab={filterStatus}
+                    onTabChange={setFilterStatus}
+                />
 
                 <input
                     type="text"
@@ -188,7 +217,7 @@ function ManageUsers() {
                             </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 text-xs">
-                            {filteredDrivers.map(d => {
+                            {paginatedDrivers.map(d => {
                                 const vStatus = normalizeVerification(d.verificationStatus);
                                 const initials = (d.name || 'U').slice(0, 2).toUpperCase();
 
@@ -237,9 +266,9 @@ function ManageUsers() {
                                         </td>
 
                                         <td className="py-4 px-4">
-                                                <span className={`px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider border ${getVerificationBadge(vStatus)}`}>
-                                                    {vStatus}
-                                                </span>
+                                            <span className={`px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider border ${getVerificationBadge(vStatus)}`}>
+                                                {vStatus}
+                                            </span>
                                         </td>
 
                                         <td className="py-4 px-5 text-right whitespace-nowrap">
@@ -262,6 +291,15 @@ function ManageUsers() {
                     </div>
                 )}
             </div>
+
+            {!loading && filteredDrivers.length > 0 && (
+                <Pagination
+                    currentPage={currentPage}
+                    totalItems={filteredDrivers.length}
+                    itemsPerPage={ITEMS_PER_PAGE}
+                    onPageChange={setCurrentPage}
+                />
+            )}
 
             {/* MODAL ZA PREGLED VOZAČKE DOZVOLE I VERIFIKACIJU */}
             {selectedDriver && (

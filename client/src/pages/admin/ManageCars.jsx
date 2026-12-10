@@ -1,13 +1,17 @@
-﻿import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import Title from "../../components/admin/Title.jsx";
 import CarFormFields from "../../components/CarFormFields.jsx";
+import Pagination from "../../components/Pagination.jsx";
 import { useAppContext } from "../../context/AppContext.jsx";
 import { toast } from "react-hot-toast";
+
+const ITEMS_PER_PAGE = 8;
 
 function ManageCars() {
     const { currency, axios, isAdmin, fetchCars: refreshGlobalCars } = useAppContext();
     const [cars, setCars] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [currentPage, setCurrentPage] = useState(1);
 
     // State za Edit modal
     const [editingCar, setEditingCar] = useState(null);
@@ -37,6 +41,19 @@ function ManageCars() {
             fetchAdminCars();
         }
     }, [isAdmin]);
+
+    // Vrati na prethodnu stranicu ako se obriše jedina preostala stavka na zadnjoj stranici
+    useEffect(() => {
+        const totalPages = Math.max(1, Math.ceil(cars.length / ITEMS_PER_PAGE));
+        if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [cars.length, currentPage]);
+
+    const paginatedCars = useMemo(() => {
+        const start = (currentPage - 1) * ITEMS_PER_PAGE;
+        return cars.slice(start, start + ITEMS_PER_PAGE);
+    }, [cars, currentPage]);
 
     // 2. Promjena statusa dostupnosti (Available <-> Unavailable)
     const toggleAvailability = async (carId) => {
@@ -160,7 +177,7 @@ function ManageCars() {
                                 </td>
                             </tr>
                         ) : (
-                            cars.map((car) => {
+                            paginatedCars.map((car) => {
                                 const available = car.isAvailable ?? car.isAvaliable ?? true;
                                 const seats = car.seatingCapacity ?? car.seating_capacity;
 
@@ -191,7 +208,7 @@ function ManageCars() {
                                         </td>
 
                                         <td className="p-4 font-semibold text-slate-900">
-                                            {currency}{car.pricePerDay} <span className="text-xs font-normal text-slate-400">/ day</span>
+                                            {currency}{Number(car.pricePerDay ?? 0).toFixed(2)} <span className="text-xs font-normal text-slate-400">/ day</span>
                                         </td>
 
                                         <td className="p-4 max-md:hidden">
@@ -255,6 +272,15 @@ function ManageCars() {
                     </table>
                 </div>
             </div>
+
+            {!loading && cars.length > 0 && (
+                <Pagination
+                    currentPage={currentPage}
+                    totalItems={cars.length}
+                    itemsPerPage={ITEMS_PER_PAGE}
+                    onPageChange={setCurrentPage}
+                />
+            )}
 
             {/* Modal za uređivanje automobila */}
             {editingCar && (

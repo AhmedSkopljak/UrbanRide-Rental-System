@@ -1,7 +1,11 @@
-﻿import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import Title from "../../components/admin/Title.jsx";
+import FilterTabs from "../../components/FilterTabs.jsx";
+import Pagination from "../../components/Pagination.jsx";
 import { useAppContext } from "../../context/AppContext.jsx";
 import { toast } from "react-hot-toast";
+
+const ITEMS_PER_PAGE = 8;
 
 const STATUS_MAP = {
     0: 'Pending',
@@ -27,7 +31,7 @@ const STATUS_STYLES = {
     NoShow: 'bg-slate-100 text-slate-700 border-slate-300/70'
 };
 
-const FILTER_TABS = [
+const BASE_FILTER_TABS = [
     { key: 'All', label: 'All' },
     { key: 'Pending', label: 'Pending' },
     { key: 'Confirmed', label: 'Confirmed' },
@@ -50,6 +54,7 @@ function ManageReservations() {
     const [reservations, setReservations] = useState([]);
     const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState('All');
+    const [currentPage, setCurrentPage] = useState(1);
 
     const fetchReservations = async () => {
         try {
@@ -97,56 +102,51 @@ function ManageReservations() {
         }
     };
 
-    const getStatusCount = (tabKey) => {
-        if (tabKey === 'All') return reservations.length;
-        return reservations.filter(r => normalizeStatus(r.status) === tabKey).length;
-    };
+    const filterTabs = useMemo(() => {
+        return BASE_FILTER_TABS.map(tab => ({
+            ...tab,
+            count: tab.key === 'All'
+                ? reservations.length
+                : reservations.filter(r => normalizeStatus(r.status) === tab.key).length
+        }));
+    }, [reservations]);
 
-    const filteredReservations = reservations.filter(r => {
-        if (filter === 'All') return true;
-        return normalizeStatus(r.status) === filter;
-    });
+    const filteredReservations = useMemo(() => {
+        if (filter === 'All') return reservations;
+        return reservations.filter(r => normalizeStatus(r.status) === filter);
+    }, [reservations, filter]);
+
+    // Resetuj na 1. stranicu kada se promijeni filter tab
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [filter]);
+
+    // Vrati na prethodnu stranicu ako se broj stavki u trenutnom tabu smanji
+    useEffect(() => {
+        const totalPages = Math.max(1, Math.ceil(filteredReservations.length / ITEMS_PER_PAGE));
+        if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [filteredReservations.length, currentPage]);
+
+    const paginatedReservations = useMemo(() => {
+        const start = (currentPage - 1) * ITEMS_PER_PAGE;
+        return filteredReservations.slice(start, start + ITEMS_PER_PAGE);
+    }, [filteredReservations, currentPage]);
 
     return (
         <div className="px-6 py-10 md:px-12 flex-1 max-w-6xl mx-auto text-sm">
-            {/* Čist naslov i podnaslov kao na ostalim admin stranicama */}
             <Title
                 title={"Manage Reservations"}
                 subTitle={"Manage booking approvals, completed rentals, cancellations, and no-shows."}
             />
 
-            {/* Elegantan segmented filter bar u svom redu */}
-            <div className="mt-7 flex items-center justify-between gap-4 overflow-x-auto pb-1">
-                <div className="inline-flex items-center p-1 bg-slate-100/80 border border-slate-200/60 rounded-xl gap-1">
-                    {FILTER_TABS.map((tab) => {
-                        const isActive = filter === tab.key;
-                        const count = getStatusCount(tab.key);
-
-                        return (
-                            <button
-                                key={tab.key}
-                                onClick={() => setFilter(tab.key)}
-                                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer ${
-                                    isActive
-                                        ? 'bg-white text-slate-900 shadow-sm'
-                                        : 'text-slate-500 hover:text-slate-800'
-                                }`}
-                            >
-                                <span>{tab.label}</span>
-                                <span
-                                    className={`px-1.5 py-0.5 rounded-md text-[11px] font-bold ${
-                                        isActive
-                                            ? 'bg-slate-900 text-white'
-                                            : 'bg-slate-200/70 text-slate-600'
-                                    }`}
-                                >
-                                    {count}
-                                </span>
-                            </button>
-                        );
-                    })}
-                </div>
-            </div>
+            <FilterTabs
+                tabs={filterTabs}
+                activeTab={filter}
+                onTabChange={setFilter}
+                className="mt-7"
+            />
 
             {/* Tabela rezervacija */}
             <div className="mt-5 bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
@@ -175,7 +175,7 @@ function ManageReservations() {
                                 </td>
                             </tr>
                         ) : (
-                            filteredReservations.map((reservation) => {
+                            paginatedReservations.map((reservation) => {
                                 const statusLabel = normalizeStatus(reservation.status);
                                 const car = reservation.car || {};
                                 const customer = reservation.user || {};
@@ -212,13 +212,13 @@ function ManageReservations() {
                                         </td>
 
                                         <td className="p-4 font-semibold text-slate-900">
-                                            {currency}{reservation.price}
+                                            {currency}{Number(reservation.price ?? 0).toFixed(2)}
                                         </td>
 
                                         <td className="p-4 max-md:hidden">
-                                                <span className={`px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-md border ${STATUS_STYLES[statusLabel]}`}>
-                                                    {statusLabel === 'NoShow' ? 'No-Show' : statusLabel}
-                                                </span>
+                                            <span className={`px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-md border ${STATUS_STYLES[statusLabel]}`}>
+                                                {statusLabel === 'NoShow' ? 'No-Show' : statusLabel}
+                                            </span>
                                         </td>
 
                                         <td className="p-4 pr-6 text-right">
@@ -246,15 +246,15 @@ function ManageReservations() {
                                                     </select>
                                                 ) : (
                                                     <span className="text-xs font-medium text-slate-400 max-md:hidden">
-                                                            Locked
-                                                        </span>
+                                                        Locked
+                                                    </span>
                                                 )}
 
                                                 {/* Na mobilnom ekranu prikaži status bedž za zaključane rezervacije */}
                                                 {statusLabel !== 'Pending' && statusLabel !== 'Confirmed' && (
                                                     <span className={`px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-md border md:hidden ${STATUS_STYLES[statusLabel]}`}>
-                                                            {statusLabel === 'NoShow' ? 'No-Show' : statusLabel}
-                                                        </span>
+                                                        {statusLabel === 'NoShow' ? 'No-Show' : statusLabel}
+                                                    </span>
                                                 )}
                                             </div>
                                         </td>
@@ -266,6 +266,15 @@ function ManageReservations() {
                     </table>
                 </div>
             </div>
+
+            {!loading && filteredReservations.length > 0 && (
+                <Pagination
+                    currentPage={currentPage}
+                    totalItems={filteredReservations.length}
+                    itemsPerPage={ITEMS_PER_PAGE}
+                    onPageChange={setCurrentPage}
+                />
+            )}
         </div>
     );
 }
