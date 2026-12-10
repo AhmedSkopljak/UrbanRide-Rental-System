@@ -7,7 +7,6 @@ using server.Models.Enums;
 
 namespace server.Services;
 
-
 public class AdminService : IAdminService
 {
     private readonly IImageService _imageService;
@@ -57,21 +56,23 @@ public class AdminService : IAdminService
         }
     }
 
-    // Za obične korisnike — vraća isključivo dostupna vozila
+    // Za obične korisnike — vraća isključivo dostupna vozila sa ocjenama
     public async Task<List<Car>> GetAvailableCarsAsync()
     {
         return await _dbContext.Cars
             .AsNoTracking()
+            .Include(c => c.Reviews)
             .Where(c => c.IsAvailable)
             .OrderByDescending(c => c.Id)
             .ToListAsync();
     }
 
-    // Za Admin panel — vraća sva vozila (uključujući Unavailable)
+    // Za Admin panel — vraća sva vozila sa ocjenama
     public async Task<List<Car>> GetAllCarsAsync()
     {
         return await _dbContext.Cars
             .AsNoTracking()
+            .Include(c => c.Reviews)
             .OrderByDescending(c => c.Id)
             .ToListAsync();
     }
@@ -108,7 +109,6 @@ public class AdminService : IAdminService
                 return (false, "Automobil nije pronađen.");
             }
 
-            // Blokira brisanje samo ako postoje aktivne ili potvrđene rezervacije koje još nisu završene
             var hasActiveReservations = await _dbContext.Reservations
                 .AnyAsync(r => r.CarId == carId &&
                               (r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Confirmed));
@@ -133,13 +133,11 @@ public class AdminService : IAdminService
         }
     }
 
-    // Globalna statistika — svi admini dijele iste podatke
     public async Task<AdminDashboardDto> GetDashboardDataAsync()
     {
         var now = DateTime.UtcNow;
         var startOfMonth = new DateTime(now.Year, now.Month, 1);
 
-        // Sinhronizacija isteklih rezervacija prije izračuna statistike
         await _dbContext.Reservations
             .Where(r => r.Status == ReservationStatus.Confirmed && r.ReturnDate < now)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, ReservationStatus.Completed));
@@ -212,8 +210,7 @@ public class AdminService : IAdminService
             return (false, $"Greška pri ažuriranju vozila: {e.Message}", null);
         }
     }
-    
-    // Lista svih klijenata (UserRole.User) i njihovih KYC podataka
+
     public async Task<List<object>> GetDriversAsync()
     {
         var drivers = await _dbContext.Users
@@ -245,7 +242,6 @@ public class AdminService : IAdminService
         return drivers.Cast<object>().ToList();
     }
 
-    // Odobravanje ili odbijanje vozačke dozvole
     public async Task<(bool Success, string Message)> VerifyDriverAsync(int userId, VerifyDriverDto dto)
     {
         try

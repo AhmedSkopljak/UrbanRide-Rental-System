@@ -190,7 +190,13 @@ function BookingSidebar({ car, carId }) {
 
         if (diffDays <= 0) return null;
 
-        return { days: diffDays, total: diffDays * Number(car.pricePerDay || 0) };
+        const rawTotal = diffDays * Number(car.pricePerDay || 0);
+        const roundedTotal = Math.round((rawTotal + Number.EPSILON) * 100) / 100;
+
+        return {
+            days: diffDays,
+            total: roundedTotal.toFixed(2)
+        };
     }, [car, pickupDate, returnDate]);
 
     const handleSubmit = async (e) => {
@@ -251,6 +257,7 @@ function BookingSidebar({ car, carId }) {
 
     const isAvailable = car.isAvailable ?? car.isAvaliable ?? true;
     const monthTitle = viewMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    const formattedPricePerDay = Number(car.pricePerDay || 0).toFixed(2);
 
     return (
         <form
@@ -261,7 +268,7 @@ function BookingSidebar({ car, carId }) {
                 <div>
                     <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Price</span>
                     <p className="flex items-baseline gap-1 text-3xl text-slate-950 font-semibold mt-1">
-                        {currency}{car.pricePerDay}
+                        {currency}{formattedPricePerDay}
                         <span className="text-sm text-slate-400 font-normal"> / day</span>
                     </p>
                 </div>
@@ -390,7 +397,7 @@ function BookingSidebar({ car, carId }) {
             {rentalSummary && (
                 <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 space-y-2 text-sm">
                     <div className="flex justify-between text-slate-500">
-                        <span>{currency}{car.pricePerDay} × {rentalSummary.days} {rentalSummary.days === 1 ? 'day' : 'days'}</span>
+                        <span>{currency}{formattedPricePerDay} × {rentalSummary.days} {rentalSummary.days === 1 ? 'day' : 'days'}</span>
                         <span className="font-semibold text-slate-700">{currency}{rentalSummary.total}</span>
                     </div>
                     <div className="border-t border-slate-200/70 pt-2 flex justify-between font-bold text-slate-900">

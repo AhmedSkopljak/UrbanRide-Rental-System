@@ -5,6 +5,7 @@ import Loader from '../components/Loader.jsx';
 import { useAppContext } from '../context/AppContext.jsx';
 import CarInfoSection from '../components/car-details/CarInfoSection.jsx';
 import BookingSidebar from '../components/car-details/BookingSidebar.jsx';
+import CarReviewsSection from '../components/car-details/CarReviewsSection.jsx';
 
 function CarDetails() {
     const { id } = useParams();
@@ -40,7 +41,7 @@ function CarDetails() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-14 items-start">
                 <div className="lg:col-span-2 space-y-10">
                     <CarInfoSection car={car} />
-                    {/* Ovdje odmah u sljedećem koraku ubacujemo <CarReviewsSection carId={car.id ?? id} /> */}
+                    <CarReviewsSection carId={car.id ?? id} />
                 </div>
 
                 <BookingSidebar car={car} carId={car.id ?? id} />

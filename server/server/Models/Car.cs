@@ -61,4 +61,18 @@ public class Car
     // Relacija prema rezervacijama
     [JsonIgnore]
     public List<Reservation> Reservations { get; set; } = new();
+
+    // Relacija prema recenzijama
+    [JsonIgnore]
+    public List<CarReview> Reviews { get; set; } = new();
+
+    [NotMapped]
+    [JsonPropertyName("averageRating")]
+    public double AverageRating => Reviews != null && Reviews.Count > 0
+        ? Math.Round(Reviews.Average(r => r.Rating), 1)
+        : 0;
+
+    [NotMapped]
+    [JsonPropertyName("totalReviews")]
+    public int TotalReviews => Reviews?.Count ?? 0;
 }
