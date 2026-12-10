@@ -5,12 +5,23 @@ import { useNavigate } from "react-router-dom";
 
 axios.defaults.baseURL = import.meta.env.VITE_BASE_URL;
 
+// Svaki Axios poziv automatski uzima svjež token iz localStorage-a bez race condition-a
+axios.interceptors.request.use((config) => {
+    const savedToken = localStorage.getItem('token');
+    if (savedToken) {
+        config.headers.Authorization = `Bearer ${savedToken}`;
+    } else {
+        delete config.headers.Authorization;
+    }
+    return config;
+});
+
 export const AppContext = createContext();
 
 export const AppProvider = ({ children }) => {
     const navigate = useNavigate();
     const currency = import.meta.env.VITE_CURRENCY;
-    const [token, setToken] = useState(null);
+    const [token, setToken] = useState(() => localStorage.getItem('token'));
     const [user, setUser] = useState(null);
     const [showLogin, setShowLogin] = useState(false);
     const [pickupDate, setPickupDate] = useState('');
@@ -19,8 +30,20 @@ export const AppProvider = ({ children }) => {
     const [cars, setCars] = useState([]);
     const [loading, setLoading] = useState(true);
 
+    const logout = (silent = false) => {
+        localStorage.removeItem('token');
+        setToken(null);
+        setUser(null);
+        setIsAdmin(false);
+        delete axios.defaults.headers.common['Authorization'];
+        if (!silent) {
+            toast.success('You have been logged out');
+            navigate('/');
+        }
+    };
+
     const fetchUser = async (currentToken) => {
-        const activeToken = currentToken || token;
+        const activeToken = currentToken || token || localStorage.getItem('token');
         if (!activeToken) {
             setLoading(false);
             return;
@@ -67,33 +90,18 @@ export const AppProvider = ({ children }) => {
         }
     };
 
-    const logout = () => {
-        localStorage.removeItem('token');
-        setToken(null);
-        setUser(null);
-        setIsAdmin(false);
-        axios.defaults.headers.common['Authorization'] = '';
-        toast.success('You have been logged out');
-        navigate('/');
-    };
-
     useEffect(() => {
-        const storedToken = localStorage.getItem('token');
-        if (storedToken) {
-            setToken(storedToken);
-            axios.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
-            fetchUser(storedToken);
-        } else {
-            setLoading(false);
-        }
         fetchCars();
     }, []);
 
     useEffect(() => {
         if (token) {
             setLoading(true);
-            axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
             fetchUser(token);
+        } else {
+            setUser(null);
+            setIsAdmin(false);
+            setLoading(false);
         }
     }, [token]);
 

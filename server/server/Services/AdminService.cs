@@ -135,15 +135,16 @@ public class AdminService : IAdminService
 
     public async Task<AdminDashboardDto> GetDashboardDataAsync()
     {
-        var now = DateTime.UtcNow;
-        var startOfMonth = new DateTime(now.Year, now.Month, 1);
+        var today = DateTime.UtcNow.Date;
+        var startOfMonth = new DateTime(today.Year, today.Month, 1);
 
+        // Sinhronizacija isteklih rezervacija na nivou kalendarskih dana
         await _dbContext.Reservations
-            .Where(r => r.Status == ReservationStatus.Confirmed && r.ReturnDate < now)
+            .Where(r => r.Status == ReservationStatus.Confirmed && r.ReturnDate.Date < today)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, ReservationStatus.Completed));
 
         await _dbContext.Reservations
-            .Where(r => r.Status == ReservationStatus.Pending && r.PickupDate < now)
+            .Where(r => r.Status == ReservationStatus.Pending && r.PickupDate.Date < today)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, ReservationStatus.Cancelled));
 
         var totalCars = await _dbContext.Cars.CountAsync();

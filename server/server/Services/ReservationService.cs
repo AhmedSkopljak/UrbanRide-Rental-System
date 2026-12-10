@@ -16,19 +16,19 @@ public class ReservationService : IReservationService
         _dbContext = dbContext;
     }
 
-    // Automatski ažurira istekle rezervacije prije prikaza
+    // Automatski ažurira istekle rezervacije prije prikaza (poredi kalendarske dane)
     private async Task SyncExpiredReservationsAsync()
     {
-        var now = DateTime.UtcNow;
+        var today = DateTime.UtcNow.Date;
 
-        // 1. Potvrđene rezervacije kojima je prošao datum povratka -> Completed
+        // 1. Potvrđene rezervacije kojima je prošao dan povratka -> Completed
         await _dbContext.Reservations
-            .Where(r => r.Status == ReservationStatus.Confirmed && r.ReturnDate < now)
+            .Where(r => r.Status == ReservationStatus.Confirmed && r.ReturnDate.Date < today)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, ReservationStatus.Completed));
 
-        // 2. Neodobrene (Pending) rezervacije kojima je prošao datum preuzimanja -> Cancelled
+        // 2. Neodobrene (Pending) rezervacije kojima je prošao cijeli dan preuzimanja -> Cancelled
         await _dbContext.Reservations
-            .Where(r => r.Status == ReservationStatus.Pending && r.PickupDate < now)
+            .Where(r => r.Status == ReservationStatus.Pending && r.PickupDate.Date < today)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, ReservationStatus.Cancelled));
     }
 
@@ -81,6 +81,11 @@ public class ReservationService : IReservationService
     {
         try
         {
+            if (dto.PickupDate.Date < DateTime.UtcNow.Date)
+            {
+                return (false, "Datum preuzimanja ne može biti u prošlosti.", null);
+            }
+
             if (dto.PickupDate.Date >= dto.ReturnDate.Date)
             {
                 return (false, "Datum povratka mora biti nakon datuma preuzimanja.", null);
@@ -239,7 +244,7 @@ public class ReservationService : IReservationService
         }
     }
 
-    // Otkazivanje rezervacije od strane korisnika
+    // Otkazivanje rezervacije od strane korisnika (dozvoljeno najkasnije 24h prije preuzimanja)
     public async Task<(bool Success, string Message)> CancelUserReservationAsync(int reservationId, int userId)
     {
         try
