@@ -18,6 +18,7 @@ import { useAppContext } from "./context/AppContext.jsx";
 import { AdminOnlyRoute, PublicAndUserRoute } from "./components/RouteGuards.jsx";
 import ManageUsers from "./pages/admin/ManageUsers.jsx";
 import ManageNewsletter from "./pages/admin/ManageNewsletter.jsx";
+import ScrollToTop from "./components/ScrollToTop.jsx";
 
 function App() {
     const { showLogin, isAdmin } = useAppContext();
@@ -25,6 +26,7 @@ function App() {
 
     return (
         <>
+            <ScrollToTop />
             <Toaster />
             {showLogin && <Login />}
             {!isAdminPath && !isAdmin && <Navbar />}
