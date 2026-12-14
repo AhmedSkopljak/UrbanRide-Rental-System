@@ -91,8 +91,8 @@ public class ReservationService : IReservationService
                 return (false, "Datum povratka mora biti nakon datuma preuzimanja.", null);
             }
 
-            // 1. Provjera profila vozača i KYC statusa
-            var user = await _dbContext.Users.FindAsync(userId);
+            // 1. Provjera profila vozača i KYC statusa (prije zaključavanja reda)
+            var user = await _dbContext.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
             if (user == null)
             {
                 return (false, "Korisnik nije pronađen.", null);
@@ -132,10 +132,16 @@ public class ReservationService : IReservationService
                 return (false, "Vaša vozačka dozvola ističe prije datuma povratka vozila. Ažurirajte dozvolu na svom profilu.", null);
             }
 
-            // 2. Provjera dostupnosti vozila
-            var car = await _dbContext.Cars.FindAsync(dto.CarId);
+            // 2. SQL Server Row-Level Lock na vozilu sprječava istovremene duple rezervacije (Race Condition)
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+
+            var car = await _dbContext.Cars
+                .FromSqlInterpolated($"SELECT * FROM Cars WITH (UPDLOCK, ROWLOCK) WHERE Id = {dto.CarId}")
+                .FirstOrDefaultAsync();
+
             if (car == null || !car.IsAvailable)
             {
+                await transaction.RollbackAsync();
                 return (false, "Automobil nije dostupan ili nije pronađen.", null);
             }
 
@@ -149,20 +155,21 @@ public class ReservationService : IReservationService
 
             if (isAlreadyBooked)
             {
-                return (false, "Automobil je već rezervisan u izabranom vremenskom periodu.", null);
+                await transaction.RollbackAsync();
+                return (false, "Automobil je upravo rezervisan u izabranom vremenskom periodu.", null);
             }
 
             int totalDays = (dto.ReturnDate.Date - dto.PickupDate.Date).Days;
             if (totalDays <= 0) totalDays = 1;
 
-            // 1. Dnevna cijena nakon promotivnog popusta na vozilo (ako postoji)
+            // Dnevna cijena nakon promotivnog popusta na vozilo (ako postoji)
             decimal effectiveDailyRate = car.DiscountPercentage > 0
                 ? Math.Round(car.PricePerDay * (100 - car.DiscountPercentage) / 100m, 2, MidpointRounding.AwayFromZero)
                 : car.PricePerDay;
 
             decimal subtotal = totalDays * effectiveDailyRate;
 
-            // 2. Automatski količinski popust na dužinu najma (14+ dana = 10%, 30+ dana = 20%)
+            // Automatski količinski popust na dužinu najma (14+ dana = 10%, 30+ dana = 20%)
             int durationDiscountPercent = totalDays >= 30 ? 20 : (totalDays >= 14 ? 10 : 0);
             decimal totalPrice = durationDiscountPercent > 0
                 ? Math.Round(subtotal * (100 - durationDiscountPercent) / 100m, 2, MidpointRounding.AwayFromZero)
@@ -182,6 +189,7 @@ public class ReservationService : IReservationService
 
             _dbContext.Reservations.Add(reservation);
             await _dbContext.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             return (true, "Uspješno ste kreirali rezervaciju!", reservation);
         }
