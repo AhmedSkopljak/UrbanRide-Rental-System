@@ -19,6 +19,7 @@ import { AdminOnlyRoute, PublicAndUserRoute } from "./components/RouteGuards.jsx
 import ManageUsers from "./pages/admin/ManageUsers.jsx";
 import ManageNewsletter from "./pages/admin/ManageNewsletter.jsx";
 import ScrollToTop from "./components/ScrollToTop.jsx";
+import About from "./pages/About.jsx";
 
 function App() {
     const { showLogin, isAdmin } = useAppContext();
@@ -35,6 +36,7 @@ function App() {
                 {/* Javne i korisničke rute (Admin se automatski prebacuje na /admin) */}
                 <Route element={<PublicAndUserRoute />}>
                     <Route path="/" element={<Home />} />
+                    <Route path="/about" element={<About />} />
                     <Route path="/cars" element={<Cars />} />
                     <Route path="/car-details/:id" element={<CarDetails />} />
                     <Route path="/my-reservations" element={<MyReservations />} />

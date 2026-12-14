@@ -96,6 +96,7 @@ export const assets = {
 
 export const menuLinks = [
     { name: "Home", path: "/" },
+    { name: "About Us", path: "/about" },
     { name: "Cars", path: "/cars" },
     { name: "My Reservations", path: "/my-reservations" },
 ]
