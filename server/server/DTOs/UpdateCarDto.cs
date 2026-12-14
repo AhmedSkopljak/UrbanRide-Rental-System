@@ -39,6 +39,9 @@ public class UpdateCarDto
     [Required(ErrorMessage = "Daily price is required.")]
     [Range(1, 10000, ErrorMessage = "Daily price must be between 1 and 10,000.")]
     public decimal PricePerDay { get; set; }
+    
+    [Range(0, 90, ErrorMessage = "Discount percentage must be between 0 and 90.")]
+    public int DiscountPercentage { get; set; } = 0;
 
     [Required(ErrorMessage = "Location is required.")]
     [StringLength(100, MinimumLength = 2, ErrorMessage = "Location must be between 2 and 100 characters.")]

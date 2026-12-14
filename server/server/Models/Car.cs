@@ -45,6 +45,16 @@ public class Car
     [Column(TypeName = "decimal(18,2)")]
     [JsonPropertyName("pricePerDay")]
     public decimal PricePerDay { get; set; }
+    
+    [Range(0, 90)]
+    [JsonPropertyName("discountPercentage")]
+    public int DiscountPercentage { get; set; } = 0;
+
+    [NotMapped]
+    [JsonPropertyName("discountedPricePerDay")]
+    public decimal DiscountedPricePerDay => DiscountPercentage > 0
+        ? Math.Round(PricePerDay * (100 - DiscountPercentage) / 100m, 2, MidpointRounding.AwayFromZero)
+        : PricePerDay;
 
     [Required]
     public string Location { get; set; } = string.Empty;
@@ -75,4 +85,5 @@ public class Car
     [NotMapped]
     [JsonPropertyName("totalReviews")]
     public int TotalReviews => Reviews?.Count ?? 0;
+    
 }

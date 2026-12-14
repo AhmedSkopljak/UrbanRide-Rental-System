@@ -35,6 +35,7 @@ public class AdminService : IAdminService
                 FuelType = dto.FuelType,
                 Transmission = dto.Transmission,
                 PricePerDay = dto.PricePerDay,
+                DiscountPercentage = Math.Clamp(dto.DiscountPercentage, 0, 90),
                 Location = dto.Location,
                 Description = dto.Description,
                 Image = imageUrl,
@@ -204,6 +205,7 @@ public class AdminService : IAdminService
             car.FuelType = carDto.FuelType;
             car.Transmission = carDto.Transmission;
             car.PricePerDay = carDto.PricePerDay;
+            car.DiscountPercentage = Math.Clamp(carDto.DiscountPercentage, 0, 90);
             car.Location = carDto.Location;
             car.Description = carDto.Description;
 

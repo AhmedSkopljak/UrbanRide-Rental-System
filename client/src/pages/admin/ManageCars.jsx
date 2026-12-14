@@ -3,6 +3,7 @@ import Title from "../../components/admin/Title.jsx";
 import CarFormFields from "../../components/CarFormFields.jsx";
 import Pagination from "../../components/Pagination.jsx";
 import { useAppContext } from "../../context/AppContext.jsx";
+import { getCarPricing } from "../../utils/pricing.js";
 import { toast } from "react-hot-toast";
 
 const ITEMS_PER_PAGE = 8;
@@ -111,6 +112,7 @@ function ManageCars() {
             ...car,
             fuelType: car.fuelType || car.fuel_type || 'Petrol',
             seatingCapacity: Number(car.seatingCapacity ?? car.seating_capacity ?? 5),
+            discountPercentage: Number(car.discountPercentage ?? car.DiscountPercentage ?? 0),
         });
     };
 
@@ -138,6 +140,12 @@ function ManageCars() {
         e.preventDefault();
         if (!editingCar || isUpdating) return;
 
+        const discountNum = Number(editingCar.discountPercentage || 0);
+        if (discountNum < 0 || discountNum > 90) {
+            toast.error("Discount percentage must be between 0 and 90.");
+            return;
+        }
+
         setIsUpdating(true);
         try {
             const formData = new FormData();
@@ -145,6 +153,7 @@ function ManageCars() {
             formData.append('model', editingCar.model.trim());
             formData.append('year', String(Number(editingCar.year)));
             formData.append('pricePerDay', String(Number(editingCar.pricePerDay)));
+            formData.append('discountPercentage', String(discountNum));
             formData.append('category', editingCar.category);
             formData.append('transmission', editingCar.transmission);
             formData.append('fuelType', editingCar.fuelType);
@@ -218,6 +227,7 @@ function ManageCars() {
                             paginatedCars.map((car) => {
                                 const available = car.isAvailable ?? car.isAvaliable ?? true;
                                 const seats = car.seatingCapacity ?? car.seating_capacity;
+                                const { basePrice, discountPercentage, hasCarDiscount, effectiveDailyPrice } = getCarPricing(car);
 
                                 return (
                                     <tr key={car.id} className="hover:bg-slate-50/50 transition-colors duration-150">
@@ -246,7 +256,26 @@ function ManageCars() {
                                         </td>
 
                                         <td className="p-4 font-semibold text-slate-900">
-                                            {currency}{Number(car.pricePerDay ?? 0).toFixed(2)} <span className="text-xs font-normal text-slate-400">/ day</span>
+                                            {hasCarDiscount ? (
+                                                <div className="flex flex-col">
+                                                    <div className="flex items-center gap-1.5">
+                                                        <span className="text-emerald-700 font-bold">
+                                                            {currency}{effectiveDailyPrice.toFixed(2)}
+                                                        </span>
+                                                        <span className="px-1.5 py-0.5 text-[10px] font-bold bg-rose-50 text-rose-600 rounded">
+                                                            -{discountPercentage}%
+                                                        </span>
+                                                    </div>
+                                                    <span className="text-xs font-normal text-slate-400 line-through">
+                                                        {currency}{basePrice.toFixed(2)} / day
+                                                    </span>
+                                                </div>
+                                            ) : (
+                                                <>
+                                                    {currency}{basePrice.toFixed(2)}{' '}
+                                                    <span className="text-xs font-normal text-slate-400">/ day</span>
+                                                </>
+                                            )}
                                         </td>
 
                                         <td className="p-4 max-md:hidden">

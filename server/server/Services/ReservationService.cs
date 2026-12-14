@@ -155,7 +155,18 @@ public class ReservationService : IReservationService
             int totalDays = (dto.ReturnDate.Date - dto.PickupDate.Date).Days;
             if (totalDays <= 0) totalDays = 1;
 
-            decimal totalPrice = totalDays * car.PricePerDay;
+            // 1. Dnevna cijena nakon promotivnog popusta na vozilo (ako postoji)
+            decimal effectiveDailyRate = car.DiscountPercentage > 0
+                ? Math.Round(car.PricePerDay * (100 - car.DiscountPercentage) / 100m, 2, MidpointRounding.AwayFromZero)
+                : car.PricePerDay;
+
+            decimal subtotal = totalDays * effectiveDailyRate;
+
+            // 2. Automatski količinski popust na dužinu najma (14+ dana = 10%, 30+ dana = 20%)
+            int durationDiscountPercent = totalDays >= 30 ? 20 : (totalDays >= 14 ? 10 : 0);
+            decimal totalPrice = durationDiscountPercent > 0
+                ? Math.Round(subtotal * (100 - durationDiscountPercent) / 100m, 2, MidpointRounding.AwayFromZero)
+                : Math.Round(subtotal, 2, MidpointRounding.AwayFromZero);
 
             var reservation = new Reservation()
             {

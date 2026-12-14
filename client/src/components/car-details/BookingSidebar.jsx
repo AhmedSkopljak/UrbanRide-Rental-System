@@ -1,6 +1,7 @@
 ﻿import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext.jsx';
+import { calculateRentalQuote, getCarPricing } from '../../utils/pricing.js';
 import { toast } from 'react-hot-toast';
 
 const WEEK_DAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
@@ -179,6 +180,8 @@ function BookingSidebar({ car, carId }) {
         setViewMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() + offset, 1));
     };
 
+    const carPricing = useMemo(() => getCarPricing(car), [car]);
+
     const rentalSummary = useMemo(() => {
         if (!car || !pickupDate || !returnDate) return null;
 
@@ -190,13 +193,7 @@ function BookingSidebar({ car, carId }) {
 
         if (diffDays <= 0) return null;
 
-        const rawTotal = diffDays * Number(car.pricePerDay || 0);
-        const roundedTotal = Math.round((rawTotal + Number.EPSILON) * 100) / 100;
-
-        return {
-            days: diffDays,
-            total: roundedTotal.toFixed(2)
-        };
+        return calculateRentalQuote(car, diffDays);
     }, [car, pickupDate, returnDate]);
 
     const handleSubmit = async (e) => {
@@ -257,7 +254,6 @@ function BookingSidebar({ car, carId }) {
 
     const isAvailable = car.isAvailable ?? car.isAvaliable ?? true;
     const monthTitle = viewMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-    const formattedPricePerDay = Number(car.pricePerDay || 0).toFixed(2);
 
     return (
         <form
@@ -266,11 +262,26 @@ function BookingSidebar({ car, carId }) {
         >
             <div className="flex items-end justify-between">
                 <div>
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Price</span>
-                    <p className="flex items-baseline gap-1 text-3xl text-slate-950 font-semibold mt-1">
-                        {currency}{formattedPricePerDay}
-                        <span className="text-sm text-slate-400 font-normal"> / day</span>
-                    </p>
+                    <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Price</span>
+                        {carPricing.hasCarDiscount && (
+                            <span className="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                                -{carPricing.discountPercentage}% OFF
+                            </span>
+                        )}
+                    </div>
+
+                    <div className="flex items-baseline gap-2 mt-1">
+                        {carPricing.hasCarDiscount && (
+                            <span className="text-base text-slate-400 line-through font-medium">
+                                {currency}{carPricing.basePrice.toFixed(2)}
+                            </span>
+                        )}
+                        <p className="flex items-baseline gap-1 text-3xl text-slate-950 font-semibold">
+                            {currency}{carPricing.effectiveDailyPrice.toFixed(2)}
+                            <span className="text-sm text-slate-400 font-normal"> / day</span>
+                        </p>
+                    </div>
                 </div>
 
                 {(pickupDate || returnDate) && (
@@ -394,15 +405,44 @@ function BookingSidebar({ car, carId }) {
                 </div>
             </div>
 
+            {/* Suptilna obavijest o količinskom popustu na duži najam */}
+            <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200/60 text-[11px] text-slate-600">
+                <span className="font-semibold text-slate-800">Long-term savings:</span>
+                <span>14+ days <strong>10% off</strong> • 30+ days <strong>20% off</strong></span>
+            </div>
+
             {rentalSummary && (
                 <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 space-y-2 text-sm">
                     <div className="flex justify-between text-slate-500">
-                        <span>{currency}{formattedPricePerDay} × {rentalSummary.days} {rentalSummary.days === 1 ? 'day' : 'days'}</span>
-                        <span className="font-semibold text-slate-700">{currency}{rentalSummary.total}</span>
+                        <span>
+                            {currency}{rentalSummary.effectiveDailyPrice.toFixed(2)} × {rentalSummary.days}{' '}
+                            {rentalSummary.days === 1 ? 'day' : 'days'}
+                        </span>
+                        <span className="font-semibold text-slate-700">
+                            {currency}{rentalSummary.afterCarDiscountSubtotal.toFixed(2)}
+                        </span>
                     </div>
-                    <div className="border-t border-slate-200/70 pt-2 flex justify-between font-bold text-slate-900">
+
+                    {/* Prikazuje se SAMO ako je korisnik odabrao 14+ ili 30+ dana */}
+                    {rentalSummary.durationDiscountPercent > 0 && (
+                        <div className="flex justify-between text-emerald-700 text-xs font-semibold">
+                            <span>
+                                Extended rental discount ({rentalSummary.days >= 30 ? '30+ days' : '14+ days'}, -{rentalSummary.durationDiscountPercent}%)
+                            </span>
+                            <span>-{currency}{rentalSummary.durationDiscountAmount.toFixed(2)}</span>
+                        </div>
+                    )}
+
+                    <div className="border-t border-slate-200/70 pt-2 flex justify-between items-baseline font-bold text-slate-900">
                         <span>Total</span>
-                        <span>{currency}{rentalSummary.total}</span>
+                        <div className="text-right">
+                            <span>{currency}{rentalSummary.finalTotal.toFixed(2)}</span>
+                            {rentalSummary.totalSavings > 0 && (
+                                <span className="block text-[11px] font-semibold text-emerald-600">
+                                    You save {currency}{rentalSummary.totalSavings.toFixed(2)}
+                                </span>
+                            )}
+                        </div>
                     </div>
                 </div>
             )}

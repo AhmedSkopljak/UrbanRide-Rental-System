@@ -10,6 +10,7 @@ const INITIAL_CAR_STATE = {
     model: '',
     year: '',
     pricePerDay: '',
+    discountPercentage: 0,
     category: '',
     transmission: '',
     fuelType: '',
@@ -86,6 +87,11 @@ function AddCar() {
             newErrors.pricePerDay = "Price must be between 1 and 10,000.";
         }
 
+        const discountNum = Number(car.discountPercentage || 0);
+        if (discountNum < 0 || discountNum > 90) {
+            newErrors.discountPercentage = "Discount must be between 0% and 90%.";
+        }
+
         if (!car.category) newErrors.category = "Please select a category.";
         if (!car.transmission) newErrors.transmission = "Please select a transmission type.";
         if (!car.fuelType) newErrors.fuelType = "Please select a fuel type.";
@@ -114,6 +120,7 @@ function AddCar() {
             formData.append('Model', car.model.trim());
             formData.append('Year', Number(car.year));
             formData.append('PricePerDay', Number(car.pricePerDay));
+            formData.append('DiscountPercentage', Number(car.discountPercentage || 0));
             formData.append('Category', car.category);
             formData.append('Transmission', car.transmission);
             formData.append('FuelType', car.fuelType);

@@ -67,6 +67,13 @@ function CarFormFields({ car, onChange, errors = {}, currency = "$", compact = f
     const availableModels = !isCustomBrand && car.brand ? (CAR_BRANDS_MODELS[car.brand] || []) : [];
     const gridGap = compact ? 'gap-4' : 'gap-5';
 
+    const basePrice = Number(car.pricePerDay || 0);
+    const discountPct = Number(car.discountPercentage || 0);
+    const hasValidDiscount = discountPct > 0 && discountPct <= 90 && basePrice > 0;
+    const promoDailyPrice = hasValidDiscount
+        ? ((basePrice * (100 - discountPct)) / 100).toFixed(2)
+        : null;
+
     return (
         <div className={compact ? 'space-y-4' : 'space-y-6'}>
             {/* Dependent Brand & Model Picklist */}
@@ -155,8 +162,8 @@ function CarFormFields({ car, onChange, errors = {}, currency = "$", compact = f
                 </div>
             </div>
 
-            {/* Year, Daily Price & Category */}
-            <div className={`grid grid-cols-1 sm:grid-cols-3 ${gridGap}`}>
+            {/* Year, Daily Price, Discount & Category */}
+            <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 ${gridGap}`}>
                 <div className="flex flex-col gap-1.5">
                     <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Year</label>
                     <input
@@ -179,6 +186,27 @@ function CarFormFields({ car, onChange, errors = {}, currency = "$", compact = f
                         onChange={e => onChange('pricePerDay', e.target.value)}
                     />
                     {errors.pricePerDay && <p className="text-xs text-rose-500 font-medium">{errors.pricePerDay}</p>}
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                    <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        Discount (%) <span className="text-slate-400 font-normal">(Optional)</span>
+                    </label>
+                    <input
+                        type="number"
+                        min="0"
+                        max="90"
+                        placeholder="0"
+                        className={getInputClass(errors.discountPercentage)}
+                        value={car.discountPercentage ?? 0}
+                        onChange={e => onChange('discountPercentage', e.target.value)}
+                    />
+                    {promoDailyPrice && (
+                        <p className="text-[11px] font-semibold text-emerald-600">
+                            Promo rate: {currency}{promoDailyPrice} / day
+                        </p>
+                    )}
+                    {errors.discountPercentage && <p className="text-xs text-rose-500 font-medium">{errors.discountPercentage}</p>}
                 </div>
 
                 <div className="flex flex-col gap-1.5">

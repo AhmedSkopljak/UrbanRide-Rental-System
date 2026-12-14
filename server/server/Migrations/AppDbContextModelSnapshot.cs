@@ -50,6 +50,10 @@ namespace server.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("DiscountPercentage")
+                        .HasColumnType("int")
+                        .HasAnnotation("Relational:JsonPropertyName", "discountPercentage");
+
                     b.Property<string>("FuelType")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)")
@@ -300,7 +304,7 @@ namespace server.Migrations
             modelBuilder.Entity("server.Models.CarReview", b =>
                 {
                     b.HasOne("server.Models.Car", "Car")
-                        .WithMany()
+                        .WithMany("Reviews")
                         .HasForeignKey("CarId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -346,6 +350,8 @@ namespace server.Migrations
             modelBuilder.Entity("server.Models.Car", b =>
                 {
                     b.Navigation("Reservations");
+
+                    b.Navigation("Reviews");
                 });
 
             modelBuilder.Entity("server.Models.User", b =>

@@ -1,6 +1,7 @@
 ﻿import React from 'react';
 import { assets } from "../assets/assets.js";
 import { useNavigate } from "react-router-dom";
+import { getCarPricing } from "../utils/pricing.js";
 
 function CarCard({ car }) {
     const currency = import.meta.env.VITE_CURRENCY;
@@ -13,6 +14,8 @@ function CarCard({ car }) {
 
     const averageRating = Number(car.averageRating ?? car.AverageRating ?? 0);
     const totalReviews = Number(car.totalReviews ?? car.TotalReviews ?? 0);
+
+    const { basePrice, discountPercentage, hasCarDiscount, effectiveDailyPrice } = getCarPricing(car);
 
     return (
         <div
@@ -39,8 +42,23 @@ function CarCard({ car }) {
                     </div>
                 )}
 
-                <div className="absolute bottom-4 right-4 bg-white/90 backdrop-blur-md text-gray-900 px-3 py-1.5 rounded-2xl flex items-baseline gap-1 shadow-md border border-white/20">
-                    <span className="font-extrabold text-base text-primary">{currency}{car.pricePerDay}</span>
+                {/* Bedž popusta prikazuje se SAMO ako je discountPercentage > 0 */}
+                {hasCarDiscount && (
+                    <div className="absolute top-4 right-4 bg-rose-600 text-white text-[11px] font-extrabold tracking-wide uppercase px-2.5 py-1 rounded-full shadow-md">
+                        -{discountPercentage}% OFF
+                    </div>
+                )}
+
+                {/* Prikaz cijene u uglu slike */}
+                <div className="absolute bottom-4 right-4 bg-white/95 backdrop-blur-md text-gray-900 px-3.5 py-1.5 rounded-2xl flex items-baseline gap-1.5 shadow-md border border-white/20">
+                    {hasCarDiscount && (
+                        <span className="text-xs font-semibold text-slate-400 line-through">
+                            {currency}{basePrice}
+                        </span>
+                    )}
+                    <span className="font-extrabold text-base text-primary">
+                        {currency}{hasCarDiscount ? effectiveDailyPrice.toFixed(0) : basePrice}
+                    </span>
                     <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">/ day</span>
                 </div>
             </div>
