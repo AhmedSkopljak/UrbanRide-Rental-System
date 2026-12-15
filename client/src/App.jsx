@@ -20,6 +20,7 @@ import ManageUsers from "./pages/admin/ManageUsers.jsx";
 import ManageNewsletter from "./pages/admin/ManageNewsletter.jsx";
 import ScrollToTop from "./components/ScrollToTop.jsx";
 import About from "./pages/About.jsx";
+import NotFound from "./pages/NotFound.jsx";
 
 function App() {
     const { showLogin, isAdmin } = useAppContext();
@@ -54,6 +55,9 @@ function App() {
                         <Route path="newsletter" element={<ManageNewsletter />} />
                     </Route>
                 </Route>
+
+                {/* Catch-all 404 ruta za sve nepostojeće URL-ove */}
+                <Route path="*" element={<NotFound />} />
             </Routes>
 
             {!isAdminPath && !isAdmin && <Footer />}
