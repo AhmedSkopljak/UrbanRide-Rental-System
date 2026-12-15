@@ -45,7 +45,7 @@ public class AdminService : IAdminService
             _dbContext.Cars.Add(car);
             await _dbContext.SaveChangesAsync();
 
-            return (true, "Automobil je uspješno dodan!", car);
+            return (true, "Vehicle added successfully!", car);
         }
         catch (ArgumentException e)
         {
@@ -53,11 +53,11 @@ public class AdminService : IAdminService
         }
         catch (Exception e)
         {
-            return (false, $"Greška na serveru prilikom dodavanja automobila: {e.Message}", null);
+            return (false, $"Server error while adding vehicle: {e.Message}", null);
         }
     }
 
-    // Za obične korisnike — vraća isključivo dostupna vozila sa ocjenama
+    // For regular users — returns only available vehicles with reviews
     public async Task<List<Car>> GetAvailableCarsAsync()
     {
         return await _dbContext.Cars
@@ -68,7 +68,7 @@ public class AdminService : IAdminService
             .ToListAsync();
     }
 
-    // Za Admin panel — vraća sva vozila sa ocjenama
+    // For Admin panel — returns all vehicles with reviews
     public async Task<List<Car>> GetAllCarsAsync()
     {
         return await _dbContext.Cars
@@ -85,18 +85,18 @@ public class AdminService : IAdminService
             var car = await _dbContext.Cars.FindAsync(carId);
             if (car == null)
             {
-                return (false, "Automobil nije pronađen.", null);
+                return (false, "Vehicle not found.", null);
             }
 
             car.IsAvailable = !car.IsAvailable;
             await _dbContext.SaveChangesAsync();
 
-            string statusText = car.IsAvailable ? "dostupan" : "nedostupan";
-            return (true, $"Automobil je sada {statusText}.", car.IsAvailable);
+            string statusText = car.IsAvailable ? "available" : "unavailable";
+            return (true, $"Vehicle is now {statusText}.", car.IsAvailable);
         }
         catch (Exception e)
         {
-            return (false, $"Greška pri promjeni dostupnosti: {e.Message}", null);
+            return (false, $"Error changing availability: {e.Message}", null);
         }
     }
 
@@ -107,10 +107,10 @@ public class AdminService : IAdminService
             var car = await _dbContext.Cars.FindAsync(carId);
             if (car == null)
             {
-                return (false, "Automobil nije pronađen.");
+                return (false, "Vehicle not found.");
             }
 
-            // 1. Zabrani brisanje ako postoje aktivne ili potvrđene rezervacije
+            // 1. Prevent deletion if there are pending or confirmed reservations
             var hasActiveReservations = await _dbContext.Reservations
                 .AnyAsync(r => r.CarId == carId &&
                                (r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Confirmed));
@@ -118,35 +118,35 @@ public class AdminService : IAdminService
             if (hasActiveReservations)
             {
                 var hint = car.IsAvailable
-                    ? "Označite ga kao nedostupno kako ga novi korisnici ne bi mogli rezervisati."
-                    : "Vozilo je već označeno kao nedostupno pa ga novi korisnici ne mogu rezervisati.";
+                    ? "Mark it as unavailable so new users cannot book it."
+                    : "The vehicle is already marked as unavailable so new users cannot book it.";
 
-                return (false, $"Nije moguće obrisati vozilo koje ima aktivne ili potvrđene rezervacije. {hint}");
+                return (false, $"Cannot delete a vehicle with pending or confirmed reservations. {hint}");
             }
 
-            // 2. Provjeri da li postoje prošle/otkazane rezervacije za ovaj automobil
+            // 2. Check if there are past/cancelled reservations for this vehicle
             var hasHistoricalReservations = await _dbContext.Reservations
                 .AnyAsync(r => r.CarId == carId);
 
             if (hasHistoricalReservations)
             {
-                // Soft Delete: uklanja auto iz aktivne flote, ali čuva kompletnu istoriju rezervacija i prihoda
+                // Soft Delete: removes the vehicle from the active fleet while preserving its complete reservation and revenue history
                 car.IsDeleted = true;
                 car.IsAvailable = false;
                 await _dbContext.SaveChangesAsync();
 
-                return (true, "Automobil je uklonjen iz aktivne flote, dok je istorija njegovih rezervacija sačuvana.");
+                return (true, "Vehicle has been removed from the active fleet while its reservation history has been preserved.");
             }
 
-            // 3. Ako auto nema nijednu rezervaciju ikada, obriši ga trajno iz baze
+            // 3. If the vehicle has never had any reservations, permanently delete it from the database
             _dbContext.Cars.Remove(car);
             await _dbContext.SaveChangesAsync();
 
-            return (true, "Automobil je uspješno obrisan.");
+            return (true, "Vehicle deleted successfully.");
         }
         catch (Exception e)
         {
-            return (false, $"Greška pri brisanju automobila: {e.Message}");
+            return (false, $"Error deleting vehicle: {e.Message}");
         }
     }
 
@@ -155,7 +155,7 @@ public class AdminService : IAdminService
         var today = DateTime.UtcNow.Date;
         var startOfMonth = new DateTime(today.Year, today.Month, 1);
 
-        // Sinhronizacija isteklih rezervacija na nivou kalendarskih dana
+        // Synchronize expired reservations at the calendar-day level
         await _dbContext.Reservations
             .Where(r => r.Status == ReservationStatus.Confirmed && r.ReturnDate.Date < today)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, ReservationStatus.Completed));
@@ -205,7 +205,7 @@ public class AdminService : IAdminService
             var car = await _dbContext.Cars.FindAsync(id);
             if (car == null)
             {
-                return (false, "Vozilo nije pronađeno.", null);
+                return (false, "Vehicle not found.", null);
             }
 
             if (carDto.Image != null && carDto.Image.Length > 0)
@@ -227,7 +227,7 @@ public class AdminService : IAdminService
 
             await _dbContext.SaveChangesAsync();
 
-            return (true, "Vozilo uspješno ažurirano.", car);
+            return (true, "Vehicle updated successfully.", car);
         }
         catch (ArgumentException e)
         {
@@ -235,7 +235,7 @@ public class AdminService : IAdminService
         }
         catch (Exception e)
         {
-            return (false, $"Greška pri ažuriranju vozila: {e.Message}", null);
+            return (false, $"Error updating vehicle: {e.Message}", null);
         }
     }
 
@@ -277,12 +277,12 @@ public class AdminService : IAdminService
             var user = await _dbContext.Users.FirstOrDefaultAsync(u => u.Id == userId && u.Role == UserRole.User);
             if (user == null)
             {
-                return (false, "Vozač nije pronađen.");
+                return (false, "Driver not found.");
             }
 
             if (dto.Status == DriverVerificationStatus.Rejected && string.IsNullOrWhiteSpace(dto.Note))
             {
-                return (false, "Unesite razlog odbijanja verifikacije.");
+                return (false, "Please provide a reason for rejecting verification.");
             }
 
             user.VerificationStatus = dto.Status;
@@ -294,16 +294,16 @@ public class AdminService : IAdminService
             await _dbContext.SaveChangesAsync();
 
             string statusLabel = dto.Status == DriverVerificationStatus.Verified
-                ? "odobrena"
+                ? "approved"
                 : dto.Status == DriverVerificationStatus.Rejected
-                    ? "odbijena"
+                    ? "rejected"
                     : dto.Status.ToString();
 
-            return (true, $"Verifikacija vozača ({user.Name}) je uspješno {statusLabel}.");
+            return (true, $"Driver verification for {user.Name} has been {statusLabel}.");
         }
         catch (Exception e)
         {
-            return (false, $"Greška pri verifikaciji vozača: {e.Message}");
+            return (false, $"Error verifying driver: {e.Message}");
         }
     }
 }

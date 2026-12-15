@@ -13,7 +13,7 @@ function NavbarAdmin() {
                 </h1>
             </div>
 
-            {/* Tekst dobrodošlice i Logout dugme */}
+            {/* Welcome text and logout button */}
             <div className="flex items-center gap-4">
                 <p className="hidden sm:block text-xs md:text-sm font-medium text-slate-500">
                     Welcome back, <span className="font-semibold text-slate-900">{user?.name}</span>

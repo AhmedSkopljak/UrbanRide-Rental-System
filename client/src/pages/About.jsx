@@ -43,7 +43,7 @@ function About() {
 
     return (
         <div className="bg-white text-slate-800">
-            {/* 1. UVOD SA MOĆNOM FOTOGRAFIJOM */}
+            {/* 1. INTRODUCTION WITH HERO PHOTO */}
             <section className="max-w-6xl mx-auto px-6 md:px-12 pt-12 pb-16 border-b border-slate-200/80">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
                     <div className="lg:col-span-6 space-y-5">
@@ -67,7 +67,7 @@ function About() {
                         </div>
                     </div>
 
-                    {/* Fotografija BMW / Mercedes klase */}
+                    {/* BMW / Mercedes class photo */}
                     <div className="lg:col-span-6">
                         <div className="relative rounded-2xl overflow-hidden bg-slate-950 aspect-[16/10] shadow-lg">
                             <img
@@ -93,7 +93,7 @@ function About() {
                     </div>
                 </div>
 
-                {/* Ključne brojke */}
+                {/* Key metrics */}
                 <div className="mt-14 pt-10 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-8">
                     {ABOUT_METRICS.map((item) => (
                         <div key={item.label} className="group">
@@ -111,7 +111,7 @@ function About() {
                 </div>
             </section>
 
-            {/* 2. KAKO FUNKCIONIŠE */}
+            {/* 2. HOW IT WORKS */}
             <section className="max-w-6xl mx-auto px-6 md:px-12 py-16 border-b border-slate-200/80">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div>
@@ -147,7 +147,7 @@ function About() {
                 </div>
             </section>
 
-            {/* 3. POSLOVNICE + INTERAKTIVNA PREMIUM MAPA */}
+            {/* 3. BRANCHES + INTERACTIVE PREMIUM MAP */}
             <section id="locations" className="max-w-6xl mx-auto px-6 md:px-12 py-16 border-b border-slate-200/80">
                 <div className="max-w-xl">
                     <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
@@ -162,7 +162,7 @@ function About() {
                 </div>
 
                 <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-                    {/* Lijeva strana: Lista 5 gradova */}
+                    {/* Left side: List of 5 cities */}
                     <div className="lg:col-span-5 divide-y divide-slate-200/80 border border-slate-200/80 rounded-2xl overflow-hidden bg-white">
                         {ABOUT_BRANCHES.map((branch) => {
                             const isSelected = selectedBranch.city === branch.city;
@@ -214,7 +214,7 @@ function About() {
                         })}
                     </div>
 
-                    {/* Desna strana: Custom Leaflet BranchMap + detalji */}
+                    {/* Right side: Custom Leaflet BranchMap + details */}
                     <div className="lg:col-span-7 flex flex-col rounded-2xl border border-slate-200/80 overflow-hidden bg-slate-50">
                         <BranchMap
                             branches={ABOUT_BRANCHES}
@@ -295,7 +295,7 @@ function About() {
                 </div>
             </section>
 
-            {/* 5. KONTAKT I POZIV NA FLOTU */}
+            {/* 5. CONTACT AND FLEET CALL TO ACTION */}
             <section className="max-w-6xl mx-auto px-6 md:px-12 py-16">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 bg-slate-950 text-white rounded-2xl p-8 sm:p-10">
                     <div className="space-y-2 max-w-lg">

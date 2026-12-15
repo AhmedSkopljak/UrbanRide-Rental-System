@@ -4,8 +4,8 @@ namespace server.DTOs;
 
 public class UpdateProfileDto
 {
-    [Required(ErrorMessage = "Ime i prezime su obavezni.")]
-    [MinLength(2, ErrorMessage = "Ime mora imati najmanje 2 karaktera.")]
+    [Required(ErrorMessage = "Full name is required.")]
+    [MinLength(2, ErrorMessage = "Name must be at least 2 characters long.")]
     [MaxLength(100)]
     public string Name { get; set; } = string.Empty;
 

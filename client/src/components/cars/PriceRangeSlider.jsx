@@ -27,7 +27,7 @@ function PriceRangeSlider({
 
     return (
         <div className="space-y-3">
-            {/* Gornji red: Labela + Min / Max badge */}
+            {/* Top row: Label + Min / Max badge */}
             <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Daily Price Range
@@ -43,9 +43,9 @@ function PriceRangeSlider({
 
             {/* Dual Range Track */}
             <div className="relative h-7 flex items-center select-none">
-                {/* Pozadinska siva traka */}
+                {/* Background gray track */}
                 <div className="w-full h-1.5 bg-slate-200 rounded-full relative">
-                    {/* Aktivni raspon između Min i Max */}
+                    {/* Active range between Min and Max */}
                     <div
                         className="absolute h-full bg-primary rounded-full"
                         style={{
@@ -55,7 +55,7 @@ function PriceRangeSlider({
                     />
                 </div>
 
-                {/* Lijevi (Min) slider */}
+                {/* Left (Min) slider */}
                 <input
                     type="range"
                     min={minLimit}
@@ -67,7 +67,7 @@ function PriceRangeSlider({
                     className="dual-range-input absolute w-full h-1.5 bg-transparent appearance-none pointer-events-none cursor-pointer"
                 />
 
-                {/* Desni (Max) slider */}
+                {/* Right (Max) slider */}
                 <input
                     type="range"
                     min={minLimit}
@@ -80,13 +80,13 @@ function PriceRangeSlider({
                 />
             </div>
 
-            {/* Donje oznake granica */}
+            {/* Bottom boundary labels */}
             <div className="flex items-center justify-between text-[11px] font-medium text-slate-400 -mt-1">
                 <span>Min: {currency}{minLimit}</span>
                 <span>Max: {currency}{maxLimit}</span>
             </div>
 
-            {/* Inline stil za kružiće na range inputu */}
+            {/* Inline styles for range input thumbs */}
             <style>{`
                 .dual-range-input::-webkit-slider-thumb {
                     -webkit-appearance: none;

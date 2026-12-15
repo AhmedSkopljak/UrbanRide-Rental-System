@@ -13,7 +13,7 @@ public interface IAdminService
     Task<AdminDashboardDto> GetDashboardDataAsync();
     Task<(bool Success, string Message, Car? car)> UpdateCarAsync(int id, UpdateCarDto carDto);
 
-    // KYC verifikacija vozača
+    // KYC verification of driver
     Task<List<object>> GetDriversAsync();
     Task<(bool Success, string Message)> VerifyDriverAsync(int userId, VerifyDriverDto dto);
 }

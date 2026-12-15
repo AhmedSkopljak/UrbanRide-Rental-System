@@ -10,7 +10,7 @@ function Sidebar() {
     const [image, setImage] = useState(null);
     const [mobileOpen, setMobileOpen] = useState(false);
 
-    // Zatvori mobilni meni automatski kad admin klikne na link
+    // Automatically close the mobile menu when the admin clicks a link
     useEffect(() => {
         setMobileOpen(false);
     }, [location.pathname]);
@@ -61,7 +61,7 @@ function Sidebar() {
 
     const SidebarContent = () => (
         <div className="flex flex-col h-full bg-white">
-            {/* Profil sekcija */}
+            {/* Profile section */}
             <div className="flex items-center gap-3 px-4 py-4 border-b border-slate-100">
                 <div className="group relative size-11 rounded-full overflow-hidden ring-2 ring-slate-100 shrink-0">
                     <label htmlFor="admin-avatar-upload" className="cursor-pointer block w-full h-full">
@@ -102,7 +102,7 @@ function Sidebar() {
                     )}
                 </div>
 
-                {/* Dugme za zatvaranje na mobilnom drawer-u */}
+                {/* Close button on mobile drawer */}
                 <button
                     type="button"
                     onClick={() => setMobileOpen(false)}
@@ -115,7 +115,7 @@ function Sidebar() {
                 </button>
             </div>
 
-            {/* Navigacijski Linkovi — uvijek ikonica + puni naziv */}
+            {/* Navigation Links — always icon + full label */}
             <div className="px-3 pt-4 pb-2">
                 <p className="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">
                     Fleet & Operations
@@ -151,7 +151,7 @@ function Sidebar() {
 
     return (
         <>
-            {/* MOBILNA TRAKA (< md) — jasno pokazuje trenutnu sekciju i otvara puni meni */}
+            {/* MOBILE BAR (< md) — clearly shows current section and opens full menu */}
             <div className="md:hidden flex items-center justify-between px-4 py-2.5 bg-white border-b border-slate-100 sticky top-0 z-30">
                 <button
                     type="button"
@@ -169,22 +169,22 @@ function Sidebar() {
                 </span>
             </div>
 
-            {/* MOBILNI SLIDE-OVER DRAWER */}
+            {/* MOBILE SLIDE-OVER DRAWER */}
             {mobileOpen && (
                 <div className="md:hidden fixed inset-0 z-50 flex">
-                    {/* Zatamnjena pozadina */}
+                    {/* Dimmed backdrop */}
                     <div
                         onClick={() => setMobileOpen(false)}
                         className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs transition-opacity"
                     />
-                    {/* Lijevi panel sa punim tekstom */}
+                    {/* Left panel with full text */}
                     <aside className="relative w-64 max-w-[80vw] h-full bg-white shadow-2xl z-10">
                         <SidebarContent />
                     </aside>
                 </div>
             )}
 
-            {/* DESKTOP SIDEBAR (md+) — uvijek vidljivi nazivi i ikonice */}
+            {/* DESKTOP SIDEBAR (md+) — labels and icons always visible */}
             <aside className="hidden md:block w-56 shrink-0 border-r border-slate-100 bg-white sticky top-0 h-screen">
                 <SidebarContent />
             </aside>

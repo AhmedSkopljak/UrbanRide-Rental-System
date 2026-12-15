@@ -54,7 +54,7 @@ public class CreateCarDto : IValidatableObject
     [Required(ErrorMessage = "Vehicle image is required.")]
     public IFormFile Image { get; set; } = null!;
 
-    // Dodatna validacija za sliku (veličina i format fajla)
+    // Additional validation for the image (file size and format)
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (Image != null)

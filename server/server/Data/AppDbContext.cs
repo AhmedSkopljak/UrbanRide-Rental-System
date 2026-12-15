@@ -17,7 +17,7 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // 1. Konfiguracija veze Car -> Admin (User) + globalni filter za soft-deleted vozila
+        // 1. Configure Car -> Admin (User) relationship + global filter for soft-deleted vehicles
         modelBuilder.Entity<Car>(entity =>
         {
             entity.HasOne(c => c.Admin)
@@ -31,7 +31,7 @@ public class AppDbContext : DbContext
             entity.HasQueryFilter(c => !c.IsDeleted);
         });
 
-        // 2. Konfiguracija veza Reservation -> Car, User i Admin
+        // 2. Configure Reservation -> Car, User, and Admin relationships
         modelBuilder.Entity<Reservation>(entity =>
         {
             entity.HasOne(r => r.Car)
@@ -53,14 +53,14 @@ public class AppDbContext : DbContext
                 .HasPrecision(18, 2);
         });
 
-        // 3. Konfiguracija Newsletter pretplatnika
+        // 3. Configure Newsletter subscribers
         modelBuilder.Entity<NewsletterSubscriber>(entity =>
         {
             entity.HasIndex(n => n.Email)
                 .IsUnique();
         });
 
-        // 4. Konfiguracija verifikovanih recenzija vozila
+        // 4. Configure verified vehicle reviews
         modelBuilder.Entity<CarReview>(entity =>
         {
             entity.HasIndex(r => new { r.CarId, r.UserId })

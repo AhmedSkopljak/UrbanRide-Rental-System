@@ -40,11 +40,11 @@ function Banner() {
         <section className="px-6 md:px-16 lg:px-24 xl:px-32 py-16 md:py-24">
             <div className="max-w-5xl mx-auto bg-white rounded-[2rem] p-8 md:p-16 shadow-[0_20px_50px_rgba(0,0,0,0.03)] border border-gray-100/80 relative overflow-hidden flex flex-col lg:flex-row items-center justify-between gap-10">
 
-                {/* Suptilni sjaj u pozadini */}
+                {/* Subtle background glow */}
                 <div className="absolute -top-24 -left-24 w-48 h-48 bg-primary/5 rounded-full blur-3xl pointer-events-none"></div>
                 <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-primary/5 rounded-full blur-3xl pointer-events-none"></div>
 
-                {/* Tekstualni dio */}
+                {/* Text section */}
                 <div className="flex-1 space-y-3 text-center lg:text-left relative z-10 max-w-lg">
                     <span className="text-xs font-bold text-primary uppercase tracking-widest bg-primary/5 px-3.5 py-1.5 rounded-full">
                         Exclusive Club
@@ -58,7 +58,7 @@ function Banner() {
                     </p>
                 </div>
 
-                {/* Čista dizajn forma */}
+                {/* Clean form design */}
                 <div className="w-full lg:w-auto flex-1 max-w-md relative z-10">
                     <form
                         onSubmit={handleSubscribe}

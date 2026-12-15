@@ -9,6 +9,6 @@ public class ChangeReservationStatusDto
     public int ReservationId { get; set; }
     
     [Required]
-    [EnumDataType(typeof(ReservationStatus), ErrorMessage = "Nevažeći status rezervacije.")]
+    [EnumDataType(typeof(ReservationStatus), ErrorMessage = "Invalid reservation status.")]
     public ReservationStatus Status { get; set; }
 }

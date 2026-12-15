@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 
 axios.defaults.baseURL = import.meta.env.VITE_BASE_URL;
 
-// Svaki Axios poziv automatski uzima svjež token iz localStorage-a bez race condition-a
+// Every Axios request automatically retrieves a fresh token from localStorage without race conditions
 axios.interceptors.request.use((config) => {
     const savedToken = localStorage.getItem('token');
     if (savedToken) {

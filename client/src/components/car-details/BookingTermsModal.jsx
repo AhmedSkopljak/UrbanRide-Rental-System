@@ -24,14 +24,14 @@ function BookingTermsModal({
                            }) {
     const [acceptedTerms, setAcceptedTerms] = useState(false);
 
-    // Resetuj checkbox svaki put kad se modal otvori
+    // Reset the checkbox every time the modal opens
     useEffect(() => {
         if (isOpen) {
             setAcceptedTerms(false);
         }
     }, [isOpen]);
 
-    // Zatvaranje na ESC tipku (osim dok traje slanje)
+    // Close on ESC key (unless submission is in progress)
     useEffect(() => {
         if (!isOpen) return;
         const handleKeyDown = (e) => {
@@ -96,7 +96,7 @@ function BookingTermsModal({
 
                 {/* Scrollable Body */}
                 <div className="p-6 overflow-y-auto space-y-5 text-sm">
-                    {/* Sažetak vozila i termina */}
+                    {/* Vehicle and date summary */}
                     <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 space-y-3">
                         <div className="flex items-center gap-3.5">
                             <img
@@ -153,7 +153,7 @@ function BookingTermsModal({
                         </div>
                     </div>
 
-                    {/* Pravila najma */}
+                    {/* Rental terms */}
                     <div className="space-y-2.5">
                         <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
                             Rental Terms & Conditions
@@ -174,7 +174,7 @@ function BookingTermsModal({
                         </div>
                     </div>
 
-                    {/* Checkbox saglasnosti */}
+                    {/* Agreement checkbox */}
                     <label className="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200/90 bg-slate-50/50 hover:bg-slate-50 cursor-pointer select-none transition-colors">
                         <input
                             type="checkbox"
@@ -189,7 +189,7 @@ function BookingTermsModal({
                     </label>
                 </div>
 
-                {/* Footer dugmad */}
+                {/* Footer buttons */}
                 <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/60 flex items-center justify-end gap-3 shrink-0">
                     <button
                         type="button"

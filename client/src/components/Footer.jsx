@@ -47,7 +47,7 @@ export default function Footer() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 lg:px-16 pt-14 pb-8">
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12 border-b border-slate-200/70 pb-12">
 
-                    {/* Kolona 1: Brend i kontakt podaci */}
+                    {/* Column 1: Brand and contact details */}
                     <div className="md:col-span-5 space-y-5">
                         <Link
                             to="/"
@@ -93,7 +93,7 @@ export default function Footer() {
                         </div>
                     </div>
 
-                    {/* Kolona 2: Navigacija */}
+                    {/* Column 2: Navigation */}
                     <div className="md:col-span-3">
                         <h3 className="text-[11px] font-bold uppercase tracking-widest text-slate-900 mb-5">
                             Platform
@@ -136,7 +136,7 @@ export default function Footer() {
                         </ul>
                     </div>
 
-                    {/* Kolona 3: Newsletter Forma */}
+                    {/* Column 3: Newsletter Form */}
                     <div className="md:col-span-4">
                         <h3 className="text-[11px] font-bold uppercase tracking-widest text-slate-900 mb-5">
                             Stay Updated
@@ -170,7 +170,7 @@ export default function Footer() {
                     </div>
                 </div>
 
-                {/* Donja traka */}
+                {/* Bottom bar */}
                 <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
                     <p>
                         © {new Date().getFullYear()} <span className="font-semibold text-slate-600">UrbanRide</span> — Ahmed Skopljak. All rights reserved.

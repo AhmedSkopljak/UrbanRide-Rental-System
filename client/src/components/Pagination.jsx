@@ -19,10 +19,10 @@ function Pagination({
         }
     };
 
-    // Generiše brojeve stranica sa "..." kada ima više stranica (npr. 1 ... 4 5 6 ... 10)
+    // Generates page numbers with "..." when there are many pages (e.g. 1 ... 4 5 6 ... 10)
     const getPageNumbers = () => {
         const pages = [];
-        const delta = 1; // koliko stranica lijevo i desno od trenutne prikazati
+        const delta = 1; // number of pages to display to the left and right of the current page
 
         for (let i = 1; i <= totalPages; i++) {
             if (
@@ -43,14 +43,14 @@ function Pagination({
 
     return (
         <div className="mt-10 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
-            {/* Info tekst: Showing 1-5 of 24 */}
+            {/* Info text: Showing 1-5 of 24 */}
             <p className="text-xs font-medium text-slate-400">
                 Showing <span className="font-semibold text-slate-700">{startItem}</span>–
                 <span className="font-semibold text-slate-700">{endItem}</span> of{' '}
                 <span className="font-semibold text-slate-700">{totalItems}</span>
             </p>
 
-            {/* Dugmad za navigaciju */}
+            {/* Navigation buttons */}
             <div className="flex items-center gap-1.5">
                 <button
                     type="button"

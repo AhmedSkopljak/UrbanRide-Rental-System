@@ -57,8 +57,8 @@ public class User
 
     // Relationships
     [JsonIgnore]
-    public ICollection<Car> Cars { get; set; } = new List<Car>(); // Automobili koje je dodao vlasnik
+    public ICollection<Car> Cars { get; set; } = new List<Car>(); // Cars added by the owner
 
     [JsonIgnore]
-    public ICollection<Reservation> Reservations { get; set; } = new List<Reservation>(); // Rezervacije kupca
+    public ICollection<Reservation> Reservations { get; set; } = new List<Reservation>(); // Customer reservations
 }

@@ -21,7 +21,7 @@ function Navbar() {
         setSearchDropdownOpen(false);
     }, [location.pathname]);
 
-    // Zatvori profile i search dropdown klikom izvan menija
+    // Close profile and search dropdowns when clicking outside the menu
     useEffect(() => {
         const handleClickOutside = (event) => {
             if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -35,7 +35,7 @@ function Navbar() {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    // Live filtriranje vozila za instant dropdown
+    // Live vehicle filtering for the instant search dropdown
     const matchedCars = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         if (q.length < 2 || !Array.isArray(cars)) return [];
@@ -105,7 +105,7 @@ function Navbar() {
                         </span>
                     </Link>
 
-                    {/* DESKTOP NAVIGACIJA (čist underline stil bez plavih krugova) */}
+                    {/* DESKTOP NAVIGATION (clean underline style without blue dots) */}
                     <nav className="hidden md:flex items-center gap-7 lg:gap-9">
                         {menuLinks.map((link, index) => {
                             const isActive = location.pathname === link.path;
@@ -125,7 +125,7 @@ function Navbar() {
                         })}
                     </nav>
 
-                    {/* DESKTOP DESNA STRANA: Search + Korisnički meni / Login */}
+                    {/* DESKTOP RIGHT SIDE: Search + User Menu / Login */}
                     <div className="hidden md:flex items-center gap-4">
                         {/* Live Search */}
                         <div ref={searchRef} className="relative hidden lg:block w-60">
@@ -229,7 +229,7 @@ function Navbar() {
                             )}
                         </div>
 
-                        {/* Korisnički profil ili Sign In */}
+                        {/* User profile or Sign In */}
                         {user ? (
                             <div className="relative" ref={dropdownRef}>
                                 <button
@@ -315,7 +315,7 @@ function Navbar() {
                         )}
                     </div>
 
-                    {/* MOBILNO MENU DUGME */}
+                    {/* MOBILE MENU BUTTON */}
                     <button
                         type="button"
                         className="md:hidden cursor-pointer p-2 -mr-2 rounded-lg text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none"
@@ -334,10 +334,10 @@ function Navbar() {
                     </button>
                 </div>
 
-                {/* KOMPAKTAN MOBILNI DROPDOWN PANEL (ispod header-a) */}
+                {/* COMPACT MOBILE DROPDOWN PANEL (below header) */}
                 {open && (
                     <div className="md:hidden bg-white border-t border-slate-100 shadow-xl px-4 pt-3 pb-5 space-y-4">
-                        {/* Pretraga na mobilnom */}
+                        {/* Mobile search */}
                         <form
                             onSubmit={handleSearchSubmit}
                             className="flex items-center gap-2 bg-slate-50 border border-slate-200/80 px-3.5 py-2 rounded-xl focus-within:border-slate-400 focus-within:bg-white"
@@ -361,7 +361,7 @@ function Navbar() {
                             )}
                         </form>
 
-                        {/* Navigacijski linkovi bez plavih krugova */}
+                        {/* Navigation links without blue dots */}
                         <nav className="flex flex-col space-y-1">
                             {menuLinks.map((link, index) => {
                                 const isActive = location.pathname === link.path;
@@ -439,7 +439,7 @@ function Navbar() {
                 )}
             </header>
 
-            {/* Zatamnjena pozadina iza otvorenog mobilnog menija */}
+            {/* Dimmed backdrop behind open mobile menu */}
             {open && (
                 <div
                     onClick={() => setOpen(false)}

@@ -167,7 +167,7 @@ function AddCar() {
             />
 
             <form onSubmit={onSubmitHandler} noValidate className="mt-8 bg-white border border-slate-100 rounded-2xl p-6 md:p-8 shadow-sm space-y-6">
-                {/* Upload slike */}
+                {/* Image upload */}
                 <div>
                     <div className={`flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 rounded-xl border border-dashed transition-colors ${
                         errors.image

@@ -2,14 +2,14 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi.Models; // <-- DODANO za Swagger
+using Microsoft.OpenApi.Models; // <-- ADDED for Swagger
 using server.Data;
 using server.Interfaces;
 using server.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. DbContext & Servisi
+// 1. DbContext & Services
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
@@ -20,7 +20,7 @@ builder.Services.AddScoped<IReservationService, ReservationService>();
 builder.Services.AddScoped<INewsletterService, NewsletterService>();
 builder.Services.AddScoped<ICarReviewService, CarReviewService>();
 
-// 2. JWT Autentifikacija
+// 2. JWT Authentication
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -44,7 +44,7 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddControllers();
 
-// 4. Swagger sa JWT Podrškom (Dugme "Authorize")
+// 4. Swagger with JWT Support ("Authorize" button)
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -55,7 +55,7 @@ builder.Services.AddSwaggerGen(options =>
         Scheme = "Bearer",
         BearerFormat = "JWT",
         In = ParameterLocation.Header,
-        Description = "Unesite JWT token u polje ispod (bez riječi 'Bearer')."
+        Description = "Enter your JWT token in the field below (without the word 'Bearer')."
     });
 
     options.AddSecurityRequirement(new OpenApiSecurityRequirement

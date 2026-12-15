@@ -13,7 +13,7 @@ function CarFormFields({ car, onChange, errors = {}, currency = "$", compact = f
     const [isCustomBrand, setIsCustomBrand] = useState(false);
     const [isCustomModel, setIsCustomModel] = useState(false);
 
-    // Automatski prepoznaj da li su postojeći brand/model izvan liste (npr. kod Edit modala)
+    // Automatically detect if the existing brand/model is outside the predefined list (e.g., in the Edit modal)
     useEffect(() => {
         if (!car.brand) {
             setIsCustomBrand(false);

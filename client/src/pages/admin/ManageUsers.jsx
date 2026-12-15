@@ -38,7 +38,7 @@ function ManageUsers() {
     const [filterStatus, setFilterStatus] = useState('All');
     const [currentPage, setCurrentPage] = useState(1);
 
-    // Modal za pregled vozačke dozvole i verifikaciju
+    // Modal for driver's license review and verification
     const [selectedDriver, setSelectedDriver] = useState(null);
     const [rejectNote, setRejectNote] = useState('');
     const [processingAction, setProcessingAction] = useState(false);
@@ -89,12 +89,12 @@ function ManageUsers() {
         });
     }, [drivers, search, filterStatus]);
 
-    // Resetuj na 1. stranicu kada se promijeni pretraga ili filter tab
+    // Reset to page 1 when the search query or filter tab changes
     useEffect(() => {
         setCurrentPage(1);
     }, [search, filterStatus]);
 
-    // Vrati na prethodnu stranicu ako se broj stavki u trenutnom tabu smanji
+    // Go back to the previous page if the number of items in the current tab decreases
     useEffect(() => {
         const totalPages = Math.max(1, Math.ceil(filteredDrivers.length / ITEMS_PER_PAGE));
         if (currentPage > totalPages) {
@@ -158,7 +158,7 @@ function ManageUsers() {
 
     return (
         <div className="p-6 md:p-10 w-full max-w-7xl space-y-8 text-sm">
-            {/* Zaglavlje */}
+            {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold text-slate-950 tracking-tight">
@@ -176,7 +176,7 @@ function ManageUsers() {
                 )}
             </div>
 
-            {/* Filteri i pretraga */}
+            {/* Filters and search */}
             <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
                 <FilterTabs
                     tabs={filterTabs}
@@ -193,7 +193,7 @@ function ManageUsers() {
                 />
             </div>
 
-            {/* Tabela vozača */}
+            {/* Drivers table */}
             <div className="bg-white border border-slate-100 rounded-2xl shadow-xs overflow-hidden">
                 {loading ? (
                     <div className="p-12 text-center text-slate-400 text-xs font-medium">
@@ -301,7 +301,7 @@ function ManageUsers() {
                 />
             )}
 
-            {/* MODAL ZA PREGLED VOZAČKE DOZVOLE I VERIFIKACIJU */}
+            {/* MODAL FOR DRIVER'S LICENSE REVIEW AND VERIFICATION */}
             {selectedDriver && (
                 <div className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4">
                     <div className="bg-white rounded-2xl max-w-xl w-full p-6 sm:p-7 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
@@ -321,7 +321,7 @@ function ManageUsers() {
                             </button>
                         </div>
 
-                        {/* Detalji vozača */}
+                        {/* Driver details */}
                         <div className="grid grid-cols-2 gap-4 bg-slate-50/70 p-4 rounded-xl border border-slate-100 text-xs">
                             <div>
                                 <span className="text-slate-400 font-bold uppercase text-[10px]">Phone</span>
@@ -351,7 +351,7 @@ function ManageUsers() {
                             </div>
                         </div>
 
-                        {/* Slika vozačke dozvole */}
+                        {/* Driver's license image */}
                         <div className="space-y-2">
                             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                                 Uploaded Driver's License
@@ -377,7 +377,7 @@ function ManageUsers() {
                             )}
                         </div>
 
-                        {/* Razlog odbijanja */}
+                        {/* Rejection reason */}
                         <div className="space-y-1.5">
                             <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
                                 Rejection Note (required only if rejecting)
@@ -391,7 +391,7 @@ function ManageUsers() {
                             />
                         </div>
 
-                        {/* Akciona dugmad */}
+                        {/* Action buttons */}
                         <div className="flex flex-col sm:flex-row justify-end gap-2.5 pt-2">
                             <button
                                 type="button"

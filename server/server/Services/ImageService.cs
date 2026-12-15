@@ -24,7 +24,7 @@ public class ImageService : IImageService
     public async Task<string> UploadImageAsync(IFormFile file)
     {
         if (file == null || file.Length == 0)
-            throw new ArgumentException("Slika nije proslijeđena!");
+            throw new ArgumentException("No image file was provided!");
 
         await using var stream = file.OpenReadStream();
 

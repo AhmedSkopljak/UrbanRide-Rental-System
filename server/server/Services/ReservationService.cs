@@ -16,17 +16,17 @@ public class ReservationService : IReservationService
         _dbContext = dbContext;
     }
 
-    // Automatski ažurira istekle rezervacije prije prikaza (poredi kalendarske dane)
+    // Automatically updates expired reservations before displaying (compares calendar days)
     private async Task SyncExpiredReservationsAsync()
     {
         var today = DateTime.UtcNow.Date;
 
-        // 1. Potvrđene rezervacije kojima je prošao dan povratka -> Completed
+        // 1. Confirmed reservations whose return date has passed -> Completed
         await _dbContext.Reservations
             .Where(r => r.Status == ReservationStatus.Confirmed && r.ReturnDate.Date < today)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, ReservationStatus.Completed));
 
-        // 2. Neodobrene (Pending) rezervacije kojima je prošao cijeli dan preuzimanja -> Cancelled
+        // 2. Unapproved (Pending) reservations whose entire pickup day has passed -> Cancelled
         await _dbContext.Reservations
             .Where(r => r.Status == ReservationStatus.Pending && r.PickupDate.Date < today)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, ReservationStatus.Cancelled));
@@ -54,7 +54,7 @@ public class ReservationService : IReservationService
             .ToListAsync();
     }
 
-    // Vraća zauzete termine za kalendar na stranici detalja vozila
+    // Returns booked date ranges for the calendar on the vehicle details page
     public async Task<List<object>> GetBookedDatesAsync(int carId)
     {
         await SyncExpiredReservationsAsync();
@@ -84,19 +84,19 @@ public class ReservationService : IReservationService
         {
             if (dto.PickupDate.Date < DateTime.UtcNow.Date)
             {
-                return (false, "Datum preuzimanja ne može biti u prošlosti.", null);
+                return (false, "Pickup date cannot be in the past.", null);
             }
 
             if (dto.PickupDate.Date >= dto.ReturnDate.Date)
             {
-                return (false, "Datum povratka mora biti nakon datuma preuzimanja.", null);
+                return (false, "Return date must be after pickup date.", null);
             }
 
-            // 1. Provjera profila vozača i KYC statusa
+            // 1. Check driver profile and KYC status
             var user = await _dbContext.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
             if (user == null)
             {
-                return (false, "Korisnik nije pronađen.", null);
+                return (false, "User not found.", null);
             }
 
             if (string.IsNullOrWhiteSpace(user.PhoneNumber) ||
@@ -105,35 +105,35 @@ public class ReservationService : IReservationService
                 user.LicenseExpiryDate == null ||
                 string.IsNullOrWhiteSpace(user.DriverLicenseImageUrl))
             {
-                return (false, "Molimo popunite profil vozača (telefon, datum rođenja, broj i fotografiju vozačke dozvole) prije kreiranja rezervacije.", null);
+                return (false, "Please complete your driver profile (phone number, date of birth, driver's license number and photo) before creating a reservation.", null);
             }
 
             if (user.VerificationStatus != DriverVerificationStatus.Verified)
             {
                 var statusReason = user.VerificationStatus switch
                 {
-                    DriverVerificationStatus.Pending => "Vaš profil vozača čeka odobrenje administratora. Rezervacije su moguće tek nakon verifikacije.",
-                    DriverVerificationStatus.Rejected => "Verifikacija vaše vozačke dozvole je odbijena. Provjerite napomenu na svom profilu i pošaljite novu fotografiju.",
-                    _ => "Vaš profil vozača nije verifikovan. Pošaljite fotografiju vozačke dozvole na svom profilu."
+                    DriverVerificationStatus.Pending => "Your driver profile is awaiting administrator approval. Reservations are only possible after verification.",
+                    DriverVerificationStatus.Rejected => "Your driver's license verification was rejected. Please check the note on your profile and upload a new photo.",
+                    _ => "Your driver profile is not verified. Please upload a photo of your driver's license on your profile."
                 };
 
                 return (false, statusReason, null);
             }
 
-            // Provjera minimalne starosti (21 godina na dan preuzimanja)
+            // Check minimum age requirement (21 years old on pickup date)
             var minBirthDate = dto.PickupDate.Date.AddYears(-21);
             if (user.DateOfBirth.Value.Date > minBirthDate)
             {
-                return (false, "Vozač mora imati najmanje 21 godinu na dan preuzimanja vozila.", null);
+                return (false, "Driver must be at least 21 years old on the vehicle pickup date.", null);
             }
 
-            // Provjera važenja vozačke dozvole do kraja najma
+            // Check that driver's license remains valid until the end of the rental period
             if (user.LicenseExpiryDate.Value.Date < dto.ReturnDate.Date)
             {
-                return (false, "Vaša vozačka dozvola ističe prije datuma povratka vozila. Ažurirajte dozvolu na svom profilu.", null);
+                return (false, "Your driver's license expires before the vehicle return date. Please update your license on your profile.", null);
             }
 
-            // 2. SQL Server Row-Level Lock na vozilu sprječava istovremene duple rezervacije (Race Condition)
+            // 2. SQL Server Row-Level Lock on the vehicle prevents concurrent duplicate reservations (Race Condition)
             await using var transaction = await _dbContext.Database.BeginTransactionAsync();
 
             var car = await _dbContext.Cars
@@ -143,7 +143,7 @@ public class ReservationService : IReservationService
             if (car == null || car.IsDeleted || !car.IsAvailable)
             {
                 await transaction.RollbackAsync();
-                return (false, "Automobil nije dostupan ili nije pronađen.", null);
+                return (false, "Vehicle is unavailable or not found.", null);
             }
 
             bool isAlreadyBooked = await _dbContext.Reservations.AnyAsync(r =>
@@ -157,20 +157,20 @@ public class ReservationService : IReservationService
             if (isAlreadyBooked)
             {
                 await transaction.RollbackAsync();
-                return (false, "Automobil je upravo rezervisan u izabranom vremenskom periodu.", null);
+                return (false, "Vehicle was just booked for the selected date range.", null);
             }
 
             int totalDays = (dto.ReturnDate.Date - dto.PickupDate.Date).Days;
             if (totalDays <= 0) totalDays = 1;
 
-            // Dnevna cijena nakon promotivnog popusta na vozilo (ako postoji)
+            // Daily rate after promotional vehicle discount (if any)
             decimal effectiveDailyRate = car.DiscountPercentage > 0
                 ? Math.Round(car.PricePerDay * (100 - car.DiscountPercentage) / 100m, 2, MidpointRounding.AwayFromZero)
                 : car.PricePerDay;
 
             decimal subtotal = totalDays * effectiveDailyRate;
 
-            // Automatski količinski popust na dužinu najma (14+ dana = 10%, 30+ dana = 20%)
+            // Automatic volume discount based on rental duration (14+ days = 10%, 30+ days = 20%)
             int durationDiscountPercent = totalDays >= 30 ? 20 : (totalDays >= 14 ? 10 : 0);
             decimal totalPrice = durationDiscountPercent > 0
                 ? Math.Round(subtotal * (100 - durationDiscountPercent) / 100m, 2, MidpointRounding.AwayFromZero)
@@ -194,11 +194,11 @@ public class ReservationService : IReservationService
             await _dbContext.SaveChangesAsync();
             await transaction.CommitAsync();
 
-            return (true, "Uspješno ste kreirali rezervaciju!", reservation);
+            return (true, "Reservation created successfully!", reservation);
         }
         catch (Exception e)
         {
-            return (false, $"Greška pri kreiranju rezervacije: {e.Message}", null);
+            return (false, $"Error creating reservation: {e.Message}", null);
         }
     }
 
@@ -215,7 +215,7 @@ public class ReservationService : IReservationService
             .ToListAsync();
     }
 
-    // Globalna lista svih rezervacija za sve admine
+    // Global list of all reservations for all admins
     public async Task<List<Reservation>> GetAllReservationsAsync()
     {
         await SyncExpiredReservationsAsync();
@@ -236,15 +236,15 @@ public class ReservationService : IReservationService
             var reservation = await _dbContext.Reservations.FindAsync(dto.ReservationId);
             if (reservation == null)
             {
-                return (false, "Rezervacija sa datim ID-om nije pronađena.");
+                return (false, "Reservation with the specified ID was not found.");
             }
 
             if (reservation.Status == dto.Status)
             {
-                return (false, "Rezervacija već ima odabrani status.");
+                return (false, "Reservation already has the selected status.");
             }
 
-            // Provjera dozvoljenih prelaza statusa (State Machine)
+            // Validate allowed status transitions (State Machine)
             bool isValidTransition = reservation.Status switch
             {
                 ReservationStatus.Pending => dto.Status is ReservationStatus.Confirmed or ReservationStatus.Cancelled,
@@ -254,21 +254,21 @@ public class ReservationService : IReservationService
 
             if (!isValidTransition)
             {
-                return (false, $"Nije dozvoljena promjena statusa iz '{reservation.Status}' u '{dto.Status}'.");
+                return (false, $"Status transition from '{reservation.Status}' to '{dto.Status}' is not allowed.");
             }
 
             reservation.Status = dto.Status;
             await _dbContext.SaveChangesAsync();
 
-            return (true, $"Status rezervacije je uspješno promijenjen u: {dto.Status}");
+            return (true, $"Reservation status successfully changed to: {dto.Status}");
         }
         catch (Exception e)
         {
-            return (false, $"Greška pri promjeni statusa: {e.Message}");
+            return (false, $"Error changing status: {e.Message}");
         }
     }
 
-    // Otkazivanje rezervacije od strane korisnika (dozvoljeno najkasnije 24h prije preuzimanja)
+    // User reservation cancellation (allowed at least 24 hours before pickup)
     public async Task<(bool Success, string Message)> CancelUserReservationAsync(int reservationId, int userId)
     {
         try
@@ -278,28 +278,28 @@ public class ReservationService : IReservationService
 
             if (reservation == null)
             {
-                return (false, "Rezervacija nije pronađena.");
+                return (false, "Reservation not found.");
             }
 
             if (reservation.Status is not (ReservationStatus.Pending or ReservationStatus.Confirmed))
             {
-                return (false, $"Rezervaciju sa statusom '{reservation.Status}' nije moguće otkazati.");
+                return (false, $"A reservation with status '{reservation.Status}' cannot be cancelled.");
             }
 
             // 24-hour cancellation policy
             if (reservation.PickupDate <= DateTime.UtcNow.AddHours(24))
             {
-                return (false, "Rezervaciju nije moguće otkazati manje od 24 sata prije zakazanog preuzimanja vozila.");
+                return (false, "Reservations cannot be cancelled less than 24 hours before the scheduled vehicle pickup.");
             }
 
             reservation.Status = ReservationStatus.Cancelled;
             await _dbContext.SaveChangesAsync();
 
-            return (true, "Rezervacija je uspješno otkazana.");
+            return (true, "Reservation cancelled successfully.");
         }
         catch (Exception e)
         {
-            return (false, $"Greška pri otkazivanju rezervacije: {e.Message}");
+            return (false, $"Error cancelling reservation: {e.Message}");
         }
     }
 }

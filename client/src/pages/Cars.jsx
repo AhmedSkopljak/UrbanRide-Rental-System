@@ -108,7 +108,7 @@ function Cars() {
         }
     }, [pickupLocation, pickupDate, returnDate, cars]);
 
-    // Dinamičke granice cijene (Min i Max) iz učitane flote
+    // Dynamic price bounds (Min and Max) from the loaded fleet
     const priceBounds = useMemo(() => {
         if (!baseCars.length) return { min: 0, max: 500 };
         const prices = baseCars.map((c) => getCarPricing(c).effectiveDailyPrice);
@@ -231,7 +231,7 @@ function Cars() {
 
     return (
         <div className="bg-white min-h-screen">
-            {/* Gornji Header */}
+            {/* Top Header */}
             <div className="flex flex-col items-center pt-16 sm:pt-20 pb-20 sm:pb-24 bg-gradient-to-b from-slate-50 to-slate-50/40 border-b border-slate-100 px-4 sm:px-6 md:px-16 lg:px-24 text-center">
                 <Title
                     title={"Available Cars"}
@@ -269,7 +269,7 @@ function Cars() {
                 )}
             </div>
 
-            {/* Lista vozila */}
+            {/* Vehicle list */}
             <div className="px-4 sm:px-6 md:px-16 lg:px-24 xl:px-32 py-10 sm:py-12 max-w-7xl mx-auto">
                 <CarsToolbar
                     totalCount={displayedCars.length}

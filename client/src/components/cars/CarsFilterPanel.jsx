@@ -84,9 +84,9 @@ function CarsFilterPanel({
                 </div>
             </div>
 
-            {/* Body sa puno više prostora */}
+            {/* Body with generous spacing */}
             <div className="p-6 sm:p-8 space-y-7">
-                {/* Red 1: Lokacija, Brend, Kategorija */}
+                {/* Row 1: Location, Brand, Category */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                     <SelectField
                         label="City"
@@ -114,7 +114,7 @@ function CarsFilterPanel({
                     />
                 </div>
 
-                {/* Red 2: Gorivo, Mjenjač, Sjedišta */}
+                {/* Row 2: Fuel, Transmission, Seats */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                     <SelectField
                         label="Fuel Type"
@@ -144,7 +144,7 @@ function CarsFilterPanel({
                     />
                 </div>
 
-                {/* Red 3: Drag & Drop Price Range Slider + Diskretan On Sale toggle */}
+                {/* Row 3: Drag & Drop Price Range Slider + Subtle On Sale toggle */}
                 <div className="pt-6 border-t border-slate-100 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
                     <div className="md:col-span-7">
                         <PriceRangeSlider

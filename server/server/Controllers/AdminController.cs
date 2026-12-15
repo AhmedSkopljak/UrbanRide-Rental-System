@@ -8,7 +8,7 @@ namespace server.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "Admin")] // Samo ulogovani Admini imaju pristup
+[Authorize(Roles = "Admin")] // Only logged-in Admins have access
 public class AdminController : ControllerBase
 {
     private readonly IAdminService _adminService;
@@ -31,7 +31,7 @@ public class AdminController : ControllerBase
 
         if (string.IsNullOrEmpty(adminIdClaim) || !int.TryParse(adminIdClaim, out int adminId))
         {
-            return Unauthorized(new { Success = false, Message = "Nevažeći identifikator korisnika u tokenu." });
+            return Unauthorized(new { Success = false, Message = "Invalid user identifier in token." });
         }
 
         var result = await _adminService.AddCarAsync(carDto, adminId);
@@ -49,7 +49,7 @@ public class AdminController : ControllerBase
         });
     }
 
-    // Javni endpoint za obične korisnike — vraća isključivo dostupna (IsAvailable == true) vozila
+    // Public endpoint for regular users — returns only available (IsAvailable == true) vehicles
     [AllowAnonymous]
     [HttpGet("available-cars")]
     public async Task<IActionResult> GetAvailableCars()
@@ -58,7 +58,7 @@ public class AdminController : ControllerBase
         return Ok(new { Success = true, Count = cars.Count, Cars = cars });
     }
 
-    // Admin endpoint — vraća sva vozila (uključujući Unavailable) za ManageCars stranicu
+    // Admin endpoint — returns all vehicles (including Unavailable) for the ManageCars page
     [HttpGet("cars")]
     public async Task<IActionResult> GetAllCars()
     {
@@ -125,7 +125,7 @@ public class AdminController : ControllerBase
         });
     }
 
-    // GET: api/Admin/dashboard — globalna statistika za sve admine
+    // GET: api/Admin/dashboard — global statistics for all admins
     [HttpGet("dashboard")]
     public async Task<IActionResult> GetDashboardData()
     {

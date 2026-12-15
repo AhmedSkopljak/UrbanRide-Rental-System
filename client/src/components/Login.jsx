@@ -5,7 +5,7 @@ import { toast } from 'react-hot-toast';
 function Login() {
     const {axios, setShowLogin, setToken, navigate} = useAppContext();
 
-    const [state, setState] = useState("login"); // "login" ili "register"
+    const [state, setState] = useState("login"); // "login" or "register"
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -13,9 +13,9 @@ function Login() {
     const onSubmitHandler = async (e) => {
         e.preventDefault();
         try {
-            // Dinamički endpoint zavisno od stanja: /api/user/login ili /api/user/register
+            // Dynamic endpoint depending on state: /api/user/login or /api/user/register
             const { data } = await axios.post(`/api/user/${state}`, {
-                ...(state === "register" && { name }), // Sadrži name samo ako je registracija
+                ...(state === "register" && { name }), // Includes name only during registration
                 email,
                 password
             });
@@ -45,7 +45,7 @@ function Login() {
                 onClick={(e) => e.stopPropagation()}
                 className="relative w-full max-w-sm bg-white rounded-2xl p-6 md:p-8 shadow-2xl border border-slate-100 flex flex-col gap-4"
             >
-                {/* Gumb za zatvaranje (X) */}
+                {/* Close button (X) */}
                 <button
                     type="button"
                     onClick={() => setShowLogin(false)}
@@ -54,7 +54,7 @@ function Login() {
                     ✕
                 </button>
 
-                {/* Naslov */}
+                {/* Heading */}
                 <div className="text-center mb-1">
                     <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
                         <span className="text-primary">User</span> {state === "login" ? "Login" : "Sign Up"}
@@ -66,7 +66,7 @@ function Login() {
                     </p>
                 </div>
 
-                {/* Name polje (Prikazuje se samo pri registraciji) */}
+                {/* Name field (Displayed only during registration) */}
                 {state === "register" && (
                     <div className="flex flex-col gap-1.5 w-full">
                         <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Name</label>
@@ -81,7 +81,7 @@ function Login() {
                     </div>
                 )}
 
-                {/* Email polje */}
+                {/* Email field */}
                 <div className="flex flex-col gap-1.5 w-full">
                     <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Email</label>
                     <input
@@ -94,7 +94,7 @@ function Login() {
                     />
                 </div>
 
-                {/* Password polje */}
+                {/* Password field */}
                 <div className="flex flex-col gap-1.5 w-full">
                     <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Password</label>
                     <input
@@ -107,7 +107,7 @@ function Login() {
                     />
                 </div>
 
-                {/* Prebacivanje između Login / Register */}
+                {/* Toggle between Login / Register */}
                 {state === "register" ? (
                     <p className="text-xs text-slate-500 text-center">
                         Already have an account?{" "}
@@ -130,7 +130,7 @@ function Login() {
                     </p>
                 )}
 
-                {/* Submit Gumb */}
+                {/* Submit Button */}
                 <button
                     type="submit"
                     className="w-full py-3 bg-primary hover:bg-primary-dull text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer mt-1 active:scale-[0.99]"

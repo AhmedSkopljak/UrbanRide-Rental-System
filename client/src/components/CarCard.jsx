@@ -42,14 +42,14 @@ function CarCard({ car }) {
                     </div>
                 )}
 
-                {/* Bedž popusta prikazuje se SAMO ako je discountPercentage > 0 */}
+                {/* Discount badge is displayed ONLY when discountPercentage > 0 */}
                 {hasCarDiscount && (
                     <div className="absolute top-4 right-4 bg-rose-600 text-white text-[11px] font-extrabold tracking-wide uppercase px-2.5 py-1 rounded-full shadow-md">
                         -{discountPercentage}% OFF
                     </div>
                 )}
 
-                {/* Prikaz cijene u uglu slike */}
+                {/* Price display in the corner of the image */}
                 <div className="absolute bottom-4 right-4 bg-white/95 backdrop-blur-md text-gray-900 px-3.5 py-1.5 rounded-2xl flex items-baseline gap-1.5 shadow-md border border-white/20">
                     {hasCarDiscount && (
                         <span className="text-xs font-semibold text-slate-400 line-through">

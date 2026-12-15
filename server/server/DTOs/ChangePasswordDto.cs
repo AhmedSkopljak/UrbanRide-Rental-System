@@ -4,10 +4,10 @@ namespace server.DTOs;
 
 public class ChangePasswordDto
 {
-    [Required(ErrorMessage = "Trenutna lozinka je obavezna.")]
+    [Required(ErrorMessage = "Current password is required.")]
     public string CurrentPassword { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Nova lozinka je obavezna.")]
-    [MinLength(8, ErrorMessage = "Nova lozinka mora imati najmanje 8 karaktera.")]
+    [Required(ErrorMessage = "New password is required.")]
+    [MinLength(8, ErrorMessage = "New password must be at least 8 characters long.")]
     public string NewPassword { get; set; } = string.Empty;
 }

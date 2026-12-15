@@ -45,7 +45,7 @@ function CarsToolbar({
                 )}
             </div>
 
-            {/* Brzi Sort dropdown uvijek dostupan */}
+            {/* Quick sort dropdown always available */}
             <div className="flex items-center gap-2">
                 <span className="text-xs text-slate-400 font-semibold hidden sm:inline">Sort:</span>
                 <div className="relative">

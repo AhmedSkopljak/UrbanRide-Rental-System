@@ -82,7 +82,7 @@ public class UserController : ControllerBase
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
         {
-            return Unauthorized(new { success = false, message = "Nevažeći identifikator korisnika u tokenu." });
+            return Unauthorized(new { success = false, message = "Invalid user identifier in token." });
         }
 
         var result = await _userService.UpdateUserImageAsync(userId, dto);
@@ -112,7 +112,7 @@ public class UserController : ControllerBase
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
         {
-            return Unauthorized(new { success = false, message = "Nevažeći identifikator korisnika u tokenu." });
+            return Unauthorized(new { success = false, message = "Invalid user identifier in token." });
         }
 
         var result = await _userService.UpdateProfileAsync(userId, dto);
@@ -138,7 +138,7 @@ public class UserController : ControllerBase
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
         {
-            return Unauthorized(new { success = false, message = "Nevažeći identifikator korisnika u tokenu." });
+            return Unauthorized(new { success = false, message = "Invalid user identifier in token." });
         }
 
         var result = await _userService.UploadDriverLicenseAsync(userId, licenseImage);
@@ -168,7 +168,7 @@ public class UserController : ControllerBase
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
         {
-            return Unauthorized(new { success = false, message = "Nevažeći identifikator korisnika u tokenu." });
+            return Unauthorized(new { success = false, message = "Invalid user identifier in token." });
         }
 
         var result = await _userService.ChangePasswordAsync(userId, dto);

@@ -8,7 +8,7 @@ public class Car
 {
     public int Id { get; set; }
 
-    // Foreign key prema Adminu koji je dodao auto
+    // Foreign key referencing the Admin who added the car
     [JsonPropertyName("admin")]
     public int AdminId { get; set; }
 
@@ -71,11 +71,11 @@ public class Car
     [JsonPropertyName("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    // Relacija prema rezervacijama
+    // Relationship to reservations
     [JsonIgnore]
     public List<Reservation> Reservations { get; set; } = new();
 
-    // Relacija prema recenzijama
+    // Relationship to reviews
     [JsonIgnore]
     public List<CarReview> Reviews { get; set; } = new();
 

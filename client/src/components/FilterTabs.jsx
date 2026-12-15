@@ -1,7 +1,7 @@
 ﻿import React from 'react';
 
 /**
- * Univerzalni segmented filter bar sa opcionim brojačima stavki.
+ * Universal segmented filter bar with optional item counters.
  *
  * @param {Array<{ key: string, label: string, count?: number }>} tabs
  * @param {string} activeTab

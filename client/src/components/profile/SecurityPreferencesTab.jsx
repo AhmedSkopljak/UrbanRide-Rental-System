@@ -85,7 +85,7 @@ function SecurityPreferencesTab() {
 
     return (
         <div className="p-6 sm:p-8 space-y-8 text-sm">
-            {/* Promjena lozinke */}
+            {/* Password change */}
             <form onSubmit={handleChangePassword} className="space-y-5 max-w-md">
                 <div>
                     <h3 className="text-sm font-bold text-slate-900">Change Password</h3>
@@ -146,7 +146,7 @@ function SecurityPreferencesTab() {
 
             <hr className="border-slate-100" />
 
-            {/* Sigurno upravljanje Newsletter pretplatom */}
+            {/* Secure newsletter subscription management */}
             <div className="flex items-center justify-between gap-4">
                 <div>
                     <h3 className="text-sm font-bold text-slate-900">

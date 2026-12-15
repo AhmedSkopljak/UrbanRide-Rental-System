@@ -123,10 +123,10 @@ public class UserService : IUserService
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
             if (user == null)
             {
-                return (false, "Korisnik nije pronađen.", null);
+                return (false, "User not found.", null);
             }
 
-            // Ako mijenja broj vozačke dozvole nakon što je već bio verifikovan, vraćamo na Pending
+            // If driver's license details change after already being verified, reset status to Pending
             bool licenseDetailsChanged =
                 !string.Equals(user.DriverLicenseNumber, dto.DriverLicenseNumber?.Trim(), StringComparison.OrdinalIgnoreCase) ||
                 user.LicenseExpiryDate?.Date != dto.LicenseExpiryDate?.Date;
@@ -149,11 +149,11 @@ public class UserService : IUserService
 
             await _context.SaveChangesAsync();
 
-            return (true, "Profil je uspješno ažuriran.", user);
+            return (true, "Profile updated successfully.", user);
         }
         catch (Exception ex)
         {
-            return (false, $"Greška pri ažuriranju profila: {ex.Message}", null);
+            return (false, $"Error updating profile: {ex.Message}", null);
         }
     }
 
@@ -164,18 +164,18 @@ public class UserService : IUserService
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
             if (user == null)
             {
-                return (false, "Korisnik nije pronađen.", null);
+                return (false, "User not found.", null);
             }
 
             if (licenseImage == null || licenseImage.Length == 0)
             {
-                return (false, "Fotografija vozačke dozvole je obavezna.", null);
+                return (false, "Driver's license photo is required.", null);
             }
 
             string uploadedUrl = await _imageService.UploadImageAsync(licenseImage);
             if (string.IsNullOrEmpty(uploadedUrl))
             {
-                return (false, "Upload fotografije nije uspio.", null);
+                return (false, "Failed to upload photo.", null);
             }
 
             user.DriverLicenseImageUrl = uploadedUrl;
@@ -185,11 +185,11 @@ public class UserService : IUserService
 
             await _context.SaveChangesAsync();
 
-            return (true, "Vozačka dozvola je poslana na verifikaciju.", uploadedUrl);
+            return (true, "Driver's license submitted for verification.", uploadedUrl);
         }
         catch (Exception ex)
         {
-            return (false, $"Greška pri uploadu vozačke dozvole: {ex.Message}", null);
+            return (false, $"Error uploading driver's license: {ex.Message}", null);
         }
     }
 
@@ -200,17 +200,17 @@ public class UserService : IUserService
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
             if (user == null)
             {
-                return (false, "Korisnik nije pronađen.");
+                return (false, "User not found.");
             }
 
             if (!BCrypt.Net.BCrypt.Verify(dto.CurrentPassword, user.Password))
             {
-                return (false, "Trenutna lozinka nije ispravna.");
+                return (false, "Current password is incorrect.");
             }
 
             if (dto.CurrentPassword == dto.NewPassword)
             {
-                return (false, "Nova lozinka mora biti drugačija od trenutne.");
+                return (false, "New password must be different from the current password.");
             }
 
             user.Password = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
@@ -218,11 +218,11 @@ public class UserService : IUserService
 
             await _context.SaveChangesAsync();
 
-            return (true, "Lozinka je uspješno promijenjena.");
+            return (true, "Password changed successfully.");
         }
         catch (Exception ex)
         {
-            return (false, $"Greška pri promjeni lozinke: {ex.Message}");
+            return (false, $"Error changing password: {ex.Message}");
         }
     }
 

@@ -36,7 +36,7 @@ public class ReservationController : ControllerBase
             return StatusCode(500, new
             {
                 Success = false,
-                Message = "Greška pri dohvaćanju zauzetih termina.",
+                Message = "Error retrieving booked dates.",
                 Detail = e.Message
             });
         }
@@ -50,7 +50,7 @@ public class ReservationController : ControllerBase
         {
             if (dto.PickupDate > dto.ReturnDate)
             {
-                return BadRequest(new { Message = "Datum povratka mora biti nakon datuma preuzimanja." });
+                return BadRequest(new { Message = "Return date must be after pickup date." });
             }
 
             var availableCars = await _reservationService.CheckAvailabilityAsync(dto);
@@ -66,7 +66,7 @@ public class ReservationController : ControllerBase
             return StatusCode(500, new
             {
                 Success = false,
-                Message = "Greška pri provjeri dostupnosti automobila.",
+                Message = "Error checking car availability.",
                 Detail = e.Message
             });
         }
@@ -85,7 +85,7 @@ public class ReservationController : ControllerBase
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
         {
-            return Unauthorized(new { Message = "Nevažeći identifikator korisnika u tokenu." });
+            return Unauthorized(new { Message = "Invalid user identifier in token." });
         }
 
         var result = await _reservationService.CreateReservationAsync(dto, userId);
@@ -111,7 +111,7 @@ public class ReservationController : ControllerBase
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
         {
-            return Unauthorized(new { Message = "Nevažeći identifikator korisnika u tokenu." });
+            return Unauthorized(new { Message = "Invalid user identifier in token." });
         }
 
         var reservations = await _reservationService.GetUserReservationsAsync(userId);
@@ -132,7 +132,7 @@ public class ReservationController : ControllerBase
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
         {
-            return Unauthorized(new { Message = "Nevažeći identifikator korisnika u tokenu." });
+            return Unauthorized(new { Message = "Invalid user identifier in token." });
         }
 
         var result = await _reservationService.CancelUserReservationAsync(reservationId, userId);

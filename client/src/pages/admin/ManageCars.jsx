@@ -14,13 +14,13 @@ function ManageCars() {
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
 
-    // State za Edit modal
+    // State for Edit modal
     const [editingCar, setEditingCar] = useState(null);
     const [newImageFile, setNewImageFile] = useState(null);
     const [newImagePreview, setNewImagePreview] = useState(null);
     const [isUpdating, setIsUpdating] = useState(false);
 
-    // 1. Dohvaćanje svih automobila iz baze
+    // 1. Fetch all cars from the database
     const fetchAdminCars = async () => {
         try {
             setLoading(true);
@@ -45,7 +45,7 @@ function ManageCars() {
         }
     }, [isAdmin]);
 
-    // Vrati na prethodnu stranicu ako se obriše jedina preostala stavka na zadnjoj stranici
+    // Go back to the previous page if the only remaining item on the last page is deleted
     useEffect(() => {
         const totalPages = Math.max(1, Math.ceil(cars.length / ITEMS_PER_PAGE));
         if (currentPage > totalPages) {
@@ -53,7 +53,7 @@ function ManageCars() {
         }
     }, [cars.length, currentPage]);
 
-    // Oslobodi object URL iz memorije kada se promijeni ili zatvori preview
+    // Release object URL from memory when preview changes or closes
     useEffect(() => {
         return () => {
             if (newImagePreview) {
@@ -67,7 +67,7 @@ function ManageCars() {
         return cars.slice(start, start + ITEMS_PER_PAGE);
     }, [cars, currentPage]);
 
-    // 2. Promjena statusa dostupnosti (Available <-> Unavailable)
+    // 2. Toggle availability status (Available <-> Unavailable)
     const toggleAvailability = async (carId) => {
         try {
             const { data } = await axios.patch(`/api/Admin/toggle-availability/${carId}`);
@@ -84,7 +84,7 @@ function ManageCars() {
         }
     };
 
-    // 3. Brisanje automobila
+    // 3. Delete car
     const deleteCar = async (carId, carName) => {
         const confirmed = window.confirm(`Are you sure you want to delete ${carName}?`);
         if (!confirmed) return;
@@ -104,7 +104,7 @@ function ManageCars() {
         }
     };
 
-    // Otvaranje modala sa normalizovanim poljima
+    // Open modal with normalized fields
     const openEditModal = (car) => {
         setNewImageFile(null);
         setNewImagePreview(null);
@@ -135,7 +135,7 @@ function ManageCars() {
         setNewImagePreview(null);
     };
 
-    // 4. Spremanje izmjena iz Edit modala (multipart/form-data)
+    // 4. Save changes from the Edit modal (multipart/form-data)
     const handleUpdateCar = async (e) => {
         e.preventDefault();
         if (!editingCar || isUpdating) return;
@@ -349,7 +349,7 @@ function ManageCars() {
                 />
             )}
 
-            {/* Modal za uređivanje automobila */}
+            {/* Edit car modal */}
             {editingCar && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
                     <div className="bg-white rounded-2xl border border-slate-100 shadow-xl w-full max-w-xl p-6 space-y-5 max-h-[90vh] overflow-y-auto">
@@ -367,7 +367,7 @@ function ManageCars() {
                         </div>
 
                         <form onSubmit={handleUpdateCar} className="space-y-4">
-                            {/* Sekcija za zamjenu slike */}
+                            {/* Image replacement section */}
                             <div className="flex items-center gap-4 p-3.5 bg-slate-50/70 border border-slate-100 rounded-xl">
                                 <div className="w-24 h-16 rounded-lg overflow-hidden border border-slate-200 bg-white shrink-0">
                                     <img

@@ -14,7 +14,7 @@ function Hero() {
 
     const dropdownRef = useRef(null);
 
-    // Zatvori custom dropdown klikom izvan njega
+    // Close custom dropdown when clicking outside of it
     useEffect(() => {
         const handleClickOutside = (e) => {
             if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
@@ -63,13 +63,13 @@ function Hero() {
                 '--bg-desktop': `url(${assets.hero_background_desktop})`,
             }}
         >
-            {/* Blagi, prirodni kontrast samo iza teksta da slika ne bude isprana bijelom */}
+            {/* Subtle, natural contrast behind text only so the image isn't washed out by white */}
             <div className="absolute inset-0 bg-gradient-to-b from-slate-950/25 via-transparent to-slate-950/35 lg:bg-gradient-to-r lg:from-white/55 lg:via-white/15 lg:to-transparent pointer-events-none z-0"></div>
 
-            {/* Prazan gornji spacer na desktopu za vertikalno centriranje glavnog bloka */}
+            {/* Empty top spacer on desktop to vertically center the main block */}
             <div className="hidden lg:block"></div>
 
-            {/* Glavni blok: Naslov + Search forma */}
+            {/* Main block: Heading + Search form */}
             <div className="relative z-10 w-full max-w-4xl mx-auto lg:mx-0 flex flex-col items-center lg:items-start text-center lg:text-left my-auto">
                 <div className="mb-6 md:mb-8 space-y-2.5 max-w-xl">
                     <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
@@ -83,12 +83,12 @@ function Hero() {
                     </p>
                 </div>
 
-                {/* Kompaktan Search Bar */}
+                {/* Compact Search Bar */}
                 <form
                     onSubmit={handleSearch}
                     className="w-full max-w-md md:max-w-3xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_18px_45px_rgba(15,23,42,0.12)] rounded-2xl md:rounded-full p-2 flex flex-col md:flex-row items-stretch md:items-center gap-1.5 md:gap-0"
                 >
-                    {/* Custom Location Dropdown (ne lijepi se uz rub ekrana) */}
+                    {/* Custom Location Dropdown (prevents sticking to the screen edge) */}
                     <div ref={dropdownRef} className="relative flex-1 min-w-0">
                         <button
                             type="button"
@@ -120,7 +120,7 @@ function Hero() {
                             </div>
                         </button>
 
-                        {/* Custom Menu Lista */}
+                        {/* Custom Menu List */}
                         {locationOpen && (
                             <div className="absolute left-0 right-0 md:right-auto md:w-60 top-full mt-2 bg-white border border-slate-200/90 rounded-2xl shadow-xl shadow-slate-900/10 py-2 px-1.5 z-30 max-h-60 overflow-y-auto">
                                 <p className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -217,7 +217,7 @@ function Hero() {
                     </button>
                 </form>
 
-                {/* Brzi odabir popularnih gradova */}
+                {/* Quick selection of popular cities */}
                 {cityList.length > 0 && (
                     <div className="mt-4 flex flex-wrap items-center justify-center lg:justify-start gap-2">
                         <span className="text-xs font-semibold text-slate-600">Popular:</span>
@@ -239,7 +239,7 @@ function Hero() {
                 )}
             </div>
 
-            {/* Donja traka sa ključnim prednostima */}
+            {/* Bottom bar with key benefits */}
             <div className="relative z-10 w-full max-w-4xl mx-auto lg:mx-0 mt-10 lg:mt-0">
                 <div className="inline-flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2.5 px-5 py-3 rounded-2xl bg-white/85 backdrop-blur-md border border-slate-200/70 shadow-sm text-xs font-semibold text-slate-700">
                     <div className="flex items-center gap-2">

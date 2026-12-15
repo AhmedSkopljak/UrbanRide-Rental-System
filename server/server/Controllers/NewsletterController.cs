@@ -35,7 +35,7 @@ public class NewsletterController : ControllerBase
         return Ok(new { success = true, message = result.Message });
     }
 
-    // Provjera statusa za trenutno ulogovanog korisnika
+    // Check subscription status for the currently logged-in user
     [Authorize]
     [HttpGet("status")]
     public async Task<IActionResult> GetMyStatus()
@@ -48,7 +48,7 @@ public class NewsletterController : ControllerBase
         return Ok(new { success = true, isSubscribed });
     }
 
-    // Sigurno uključivanje / isključivanje pretplate isključivo za svoj nalog
+    // Securely enable/disable subscription exclusively for the current user's account
     [Authorize]
     [HttpPost("toggle")]
     public async Task<IActionResult> ToggleMySubscription()
@@ -61,7 +61,7 @@ public class NewsletterController : ControllerBase
         return Ok(new { success = result.Success, isSubscribed = result.IsSubscribed, message = result.Message });
     }
 
-    // One-click odjava putem tajnog tokena (za linkove u emailovima)
+    // One-click unsubscribe via secret token (for email links)
     [HttpGet("unsubscribe/{token:guid}")]
     public async Task<IActionResult> UnsubscribeByToken(Guid token)
     {

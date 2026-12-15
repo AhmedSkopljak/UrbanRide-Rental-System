@@ -63,12 +63,12 @@ function ManageNewsletter() {
         });
     }, [subscribers, search, filterStatus]);
 
-    // Resetuj na 1. stranicu kada se promijeni pretraga ili filter tab
+    // Reset to page 1 when the search query or filter tab changes
     useEffect(() => {
         setCurrentPage(1);
     }, [search, filterStatus]);
 
-    // Vrati na prethodnu stranicu ako se obriše jedina preostala stavka na zadnjoj stranici
+    // Go back to the previous page if the only remaining item on the last page is deleted
     useEffect(() => {
         const totalPages = Math.max(1, Math.ceil(filteredSubscribers.length / ITEMS_PER_PAGE));
         if (currentPage > totalPages) {
@@ -168,7 +168,7 @@ function ManageNewsletter() {
 
     return (
         <div className="p-6 md:p-10 w-full max-w-7xl space-y-8 text-sm">
-            {/* Zaglavlje + brze akcije */}
+            {/* Header + quick actions */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold text-slate-950 tracking-tight">
@@ -197,7 +197,7 @@ function ManageNewsletter() {
                 </div>
             </div>
 
-            {/* Statistika (KPI kartice) */}
+            {/* Statistics (KPI cards) */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -221,7 +221,7 @@ function ManageNewsletter() {
                 </div>
             </div>
 
-            {/* Filteri i pretraga */}
+            {/* Filters and search */}
             <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
                 <FilterTabs
                     tabs={filterTabs}
@@ -238,7 +238,7 @@ function ManageNewsletter() {
                 />
             </div>
 
-            {/* Tabela pretplatnika */}
+            {/* Subscribers table */}
             <div className="bg-white border border-slate-100 rounded-2xl shadow-xs overflow-hidden">
                 {loading ? (
                     <div className="p-12 text-center text-slate-400 text-xs font-medium">

@@ -198,7 +198,7 @@ function BookingSidebar({ car, carId }) {
         return calculateRentalQuote(car, diffDays);
     }, [car, pickupDate, returnDate]);
 
-    // 1. Klik na "Book This Car" samo provjeri uslove i otvori Terms modal
+    // 1. Clicking "Book This Car" only validates requirements and opens the Terms modal
     const handleOpenTermsModal = (e) => {
         e.preventDefault();
 
@@ -228,7 +228,7 @@ function BookingSidebar({ car, carId }) {
         setShowTermsModal(true);
     };
 
-    // 2. Tek nakon prihvatanja pravila u modalu šalje rezervaciju na backend
+    // 2. Submits the reservation to the backend only after accepting the terms in the modal
     const handleConfirmReservation = async () => {
         if (isBooking) return;
 
@@ -416,7 +416,7 @@ function BookingSidebar({ car, carId }) {
                     </div>
                 </div>
 
-                {/* Suptilna obavijest o količinskom popustu na duži najam */}
+                {/* Subtle notice about long-term rental volume discounts */}
                 <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200/60 text-[11px] text-slate-600">
                     <span className="font-semibold text-slate-800">Long-term savings:</span>
                     <span>14+ days <strong>10% off</strong> • 30+ days <strong>20% off</strong></span>
@@ -497,7 +497,7 @@ function BookingSidebar({ car, carId }) {
                 </div>
             </form>
 
-            {/* Mini modal sa uslovima rezervacije */}
+            {/* Booking terms mini modal */}
             <BookingTermsModal
                 isOpen={showTermsModal}
                 onClose={() => setShowTermsModal(false)}

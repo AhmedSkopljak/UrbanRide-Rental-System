@@ -7,7 +7,7 @@ function BranchMap({ branches, selectedBranch, onSelectBranch }) {
     const mapInstanceRef = useRef(null);
     const markersLayerRef = useRef(null);
 
-    // 1. Inicijalizacija mape jednom pri mount-u
+    // 1. Initialize the map once on mount
     useEffect(() => {
         if (!mapContainerRef.current || mapInstanceRef.current) return;
 
@@ -19,16 +19,16 @@ function BranchMap({ branches, selectedBranch, onSelectBranch }) {
             attributionControl: false
         });
 
-        // Čist svijetli stil mape bez API ključa (OpenStreetMap + suptilni desaturate filter za moderan UI)
+        // Clean light map style without an API key (OpenStreetMap + subtle desaturate filter for modern UI)
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             className: 'urbanride-map-tiles'
         }).addTo(map);
 
-        // Diskretne +/- kontrole u donjem desnom uglu
+        // Subtle +/- zoom controls in the bottom-right corner
         L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-        // Diskretna minimalna atribucija u uglu
+        // Subtle minimal attribution in the corner
         L.control
             .attribution({ prefix: false, position: 'bottomleft' })
             .addAttribution('© OpenStreetMap')
@@ -37,7 +37,7 @@ function BranchMap({ branches, selectedBranch, onSelectBranch }) {
         markersLayerRef.current = L.layerGroup().addTo(map);
         mapInstanceRef.current = map;
 
-        // Responzivnost: automatski osvježi dimenzije mape kad se promijeni širina kontejnera
+        // Responsiveness: automatically refresh map dimensions when container width changes
         const resizeObserver = new ResizeObserver(() => {
             map.invalidateSize();
         });
@@ -50,7 +50,7 @@ function BranchMap({ branches, selectedBranch, onSelectBranch }) {
         };
     }, []);
 
-    // 2. Crtanje custom UrbanRide markera i glatko pomjeranje kamere
+    // 2. Render custom UrbanRide markers and smoothly pan the camera
     useEffect(() => {
         const map = mapInstanceRef.current;
         const markersLayer = markersLayerRef.current;
@@ -95,7 +95,7 @@ function BranchMap({ branches, selectedBranch, onSelectBranch }) {
             marker.addTo(markersLayer);
         });
 
-        // Glatki prelaz kamere na odabranu poslovnicu
+        // Smooth camera transition to the selected branch
         map.flyTo([selectedBranch.lat, selectedBranch.lng], 14, {
             duration: 0.85,
             easeLinearity: 0.25
@@ -108,7 +108,7 @@ function BranchMap({ branches, selectedBranch, onSelectBranch }) {
         <div className="relative w-full h-72 sm:h-80 lg:h-[360px] bg-slate-100 overflow-hidden">
             <div ref={mapContainerRef} className="w-full h-full z-0" />
 
-            {/* Gornji lijevi suptilni badge sa aktivnim gradom */}
+            {/* Top-left subtle badge showing the active city */}
             <div className="absolute top-3.5 left-3.5 z-[400] bg-white/95 backdrop-blur-xs border border-slate-200/80 px-3 py-1.5 rounded-xl shadow-xs flex items-center gap-2 pointer-events-none">
                 <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
                 <span className="text-xs font-bold text-slate-900">
@@ -116,7 +116,7 @@ function BranchMap({ branches, selectedBranch, onSelectBranch }) {
                 </span>
             </div>
 
-            {/* Gornji desni "Open in Google Maps" link */}
+            {/* Top-right "Open in Google Maps" link */}
             <a
                 href={googleMapsUrl}
                 target="_blank"
@@ -129,7 +129,7 @@ function BranchMap({ branches, selectedBranch, onSelectBranch }) {
                 </svg>
             </a>
 
-            {/* Suptilno stilizovanje pločica i kontrola za moderan, svijetao izgled */}
+            {/* Subtle styling of map tiles and controls for a modern, light appearance */}
             <style>{`
                 .urbanride-map-tiles {
                     filter: grayscale(65%) contrast(95%) brightness(103%);

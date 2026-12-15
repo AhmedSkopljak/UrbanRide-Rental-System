@@ -6,7 +6,7 @@ const Testimonials = () => {
             id: 1,
             name: "Emma Rodriguez",
             address: "Barcelona, Spain",
-            image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop", // Prikladnija ženska slika za Emmu
+            image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop", // More suitable female photo for Emma
             rating: 5,
             review: "Exceptional service and attention to detail. Everything was handled professionally and efficiently from start to finish. Highly recommended!"
         },
@@ -22,7 +22,7 @@ const Testimonials = () => {
             id: 3,
             name: "Sophia Lee",
             address: "Seoul, South Korea",
-            image: "https://images.unsplash.com/photo-1517841905240-472988babdf9?q=80&w=200&auto=format&fit=crop", // Prikladnija ženska slika za Sophiju
+            image: "https://images.unsplash.com/photo-1517841905240-472988babdf9?q=80&w=200&auto=format&fit=crop", // More suitable female photo for Sophia
             rating: 5,
             review: "Fantastic experience! From start to finish, the team was professional, responsive, and genuinely cared about delivering great results."
         }
@@ -41,9 +41,9 @@ const Testimonials = () => {
 
     return (
         <div className="flex flex-col items-center px-6 md:px-16 lg:px-24 py-20">
-            {/* Header sekcija */}
+            {/* Header section */}
             <div className="flex flex-col justify-center items-center text-center max-w-2xl">
-                {/* Suptilan bedž iznad naslova */}
+                {/* Subtle badge above the heading */}
                 <span className="text-xs font-bold tracking-widest text-indigo-600 uppercase bg-indigo-50/60 border border-indigo-100/40 px-3 py-1 rounded-md mb-4">
                     Reviews
                 </span>
@@ -56,7 +56,7 @@ const Testimonials = () => {
                 </p>
             </div>
 
-            {/* Grid kartica */}
+            {/* Cards grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-16 max-w-6xl w-full">
                 {testimonials.map((testimonial) => (
                     <div
@@ -64,20 +64,20 @@ const Testimonials = () => {
                         className="bg-white p-7 rounded-2xl border border-slate-100 shadow-sm hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-100/80 hover:border-slate-200/50 transition-all duration-300 flex flex-col justify-between"
                     >
                         <div>
-                            {/* Zvijezdice */}
+                            {/* Stars */}
                             <div className="flex items-center gap-1 mb-5">
                                 {Array(5).fill(0).map((_, index) => (
                                     <Star key={index} filled={testimonial.rating > index} />
                                 ))}
                             </div>
 
-                            {/* Tekst recenzije */}
+                            {/* Review text */}
                             <p className="text-[15px] leading-relaxed text-slate-600 font-normal">
                                 "{testimonial.review}"
                             </p>
                         </div>
 
-                        {/* Profil korisnika na dnu */}
+                        {/* User profile at the bottom */}
                         <div className="flex items-center gap-3.5 mt-8 border-t border-slate-50 pt-5">
                             <img
                                 className="w-11 h-11 rounded-full object-cover ring-2 ring-slate-50"
