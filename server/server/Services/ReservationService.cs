@@ -37,11 +37,12 @@ public class ReservationService : IReservationService
         await SyncExpiredReservationsAsync();
 
         var busyCarIds = await _dbContext.Reservations
-            .Where(r => r.Status != ReservationStatus.Cancelled
+            .Where(r => r.CarId != null
+                     && r.Status != ReservationStatus.Cancelled
                      && r.Status != ReservationStatus.NoShow
                      && r.PickupDate <= dto.ReturnDate
                      && r.ReturnDate >= dto.PickupDate)
-            .Select(r => r.CarId)
+            .Select(r => r.CarId!.Value)
             .Distinct()
             .ToListAsync();
 
@@ -91,7 +92,7 @@ public class ReservationService : IReservationService
                 return (false, "Datum povratka mora biti nakon datuma preuzimanja.", null);
             }
 
-            // 1. Provjera profila vozača i KYC statusa (prije zaključavanja reda)
+            // 1. Provjera profila vozača i KYC statusa
             var user = await _dbContext.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
             if (user == null)
             {
@@ -139,7 +140,7 @@ public class ReservationService : IReservationService
                 .FromSqlInterpolated($"SELECT * FROM Cars WITH (UPDLOCK, ROWLOCK) WHERE Id = {dto.CarId}")
                 .FirstOrDefaultAsync();
 
-            if (car == null || !car.IsAvailable)
+            if (car == null || car.IsDeleted || !car.IsAvailable)
             {
                 await transaction.RollbackAsync();
                 return (false, "Automobil nije dostupan ili nije pronađen.", null);
@@ -178,6 +179,8 @@ public class ReservationService : IReservationService
             var reservation = new Reservation()
             {
                 CarId = dto.CarId,
+                CarNameSnapshot = $"{car.Brand} {car.Model} ({car.Year})",
+                CarImageSnapshot = car.Image,
                 UserId = userId,
                 AdminId = car.AdminId,
                 PickupDate = dto.PickupDate,
@@ -204,6 +207,7 @@ public class ReservationService : IReservationService
         await SyncExpiredReservationsAsync();
 
         return await _dbContext.Reservations
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .Include(r => r.Car)
             .Where(r => r.UserId == userId)
@@ -217,6 +221,7 @@ public class ReservationService : IReservationService
         await SyncExpiredReservationsAsync();
 
         return await _dbContext.Reservations
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .Include(r => r.Car)
             .Include(r => r.User)
@@ -244,7 +249,7 @@ public class ReservationService : IReservationService
             {
                 ReservationStatus.Pending => dto.Status is ReservationStatus.Confirmed or ReservationStatus.Cancelled,
                 ReservationStatus.Confirmed => dto.Status is ReservationStatus.Completed or ReservationStatus.NoShow or ReservationStatus.Cancelled,
-                _ => false // Completed, Cancelled i NoShow su konačni statusi
+                _ => false
             };
 
             if (!isValidTransition)

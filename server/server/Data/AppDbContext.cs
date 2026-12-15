@@ -17,7 +17,7 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // 1. Konfiguracija veze Car -> Admin (User)
+        // 1. Konfiguracija veze Car -> Admin (User) + globalni filter za soft-deleted vozila
         modelBuilder.Entity<Car>(entity =>
         {
             entity.HasOne(c => c.Admin)
@@ -27,11 +27,18 @@ public class AppDbContext : DbContext
 
             entity.Property(c => c.PricePerDay)
                 .HasPrecision(18, 2);
+
+            entity.HasQueryFilter(c => !c.IsDeleted);
         });
 
-        // 2. Konfiguracija veza Reservation -> User (Kupac) i Reservation -> Admin (Vlasnik auta)
+        // 2. Konfiguracija veza Reservation -> Car, User i Admin
         modelBuilder.Entity<Reservation>(entity =>
         {
+            entity.HasOne(r => r.Car)
+                .WithMany(c => c.Reservations)
+                .HasForeignKey(r => r.CarId)
+                .OnDelete(DeleteBehavior.SetNull);
+
             entity.HasOne(r => r.User)
                 .WithMany(u => u.Reservations)
                 .HasForeignKey(r => r.UserId)

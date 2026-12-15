@@ -7,11 +7,18 @@ public class Reservation
 {
     public int Id { get; set; }
 
-    // 1. Relacija s Automobilom
-    public int CarId { get; set; }
+    // 1. Relacija s Automobilom (nullable da rezervacije prežive brisanje vozila)
+    public int? CarId { get; set; }
 
     [JsonPropertyName("car")]
     public Car? Car { get; set; }
+
+    // Snapshot podataka vozila u trenutku rezervacije
+    [JsonPropertyName("carNameSnapshot")]
+    public string CarNameSnapshot { get; set; } = string.Empty;
+
+    [JsonPropertyName("carImageSnapshot")]
+    public string CarImageSnapshot { get; set; } = string.Empty;
 
     // 2. Id i relacija Kupca koji rezerviše
     public int UserId { get; set; }

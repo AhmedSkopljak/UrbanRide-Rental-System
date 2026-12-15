@@ -45,7 +45,7 @@ public class Car
     [Column(TypeName = "decimal(18,2)")]
     [JsonPropertyName("pricePerDay")]
     public decimal PricePerDay { get; set; }
-    
+
     [Range(0, 90)]
     [JsonPropertyName("discountPercentage")]
     public int DiscountPercentage { get; set; } = 0;
@@ -64,6 +64,9 @@ public class Car
 
     [JsonPropertyName("isAvailable")]
     public bool IsAvailable { get; set; } = true;
+
+    [JsonPropertyName("isDeleted")]
+    public bool IsDeleted { get; set; } = false;
 
     [JsonPropertyName("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
@@ -85,5 +88,4 @@ public class Car
     [NotMapped]
     [JsonPropertyName("totalReviews")]
     public int TotalReviews => Reviews?.Count ?? 0;
-    
 }

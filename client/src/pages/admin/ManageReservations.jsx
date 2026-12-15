@@ -2,6 +2,7 @@
 import Title from "../../components/admin/Title.jsx";
 import FilterTabs from "../../components/FilterTabs.jsx";
 import Pagination from "../../components/Pagination.jsx";
+import { assets } from "../../assets/assets.js";
 import { useAppContext } from "../../context/AppContext.jsx";
 import { toast } from "react-hot-toast";
 
@@ -116,12 +117,10 @@ function ManageReservations() {
         return reservations.filter(r => normalizeStatus(r.status) === filter);
     }, [reservations, filter]);
 
-    // Resetuj na 1. stranicu kada se promijeni filter tab
     useEffect(() => {
         setCurrentPage(1);
     }, [filter]);
 
-    // Vrati na prethodnu stranicu ako se broj stavki u trenutnom tabu smanji
     useEffect(() => {
         const totalPages = Math.max(1, Math.ceil(filteredReservations.length / ITEMS_PER_PAGE));
         if (currentPage > totalPages) {
@@ -148,7 +147,6 @@ function ManageReservations() {
                 className="mt-7"
             />
 
-            {/* Tabela rezervacija */}
             <div className="mt-5 bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full border-collapse text-left text-sm text-slate-600">
@@ -177,7 +175,16 @@ function ManageReservations() {
                         ) : (
                             paginatedReservations.map((reservation) => {
                                 const statusLabel = normalizeStatus(reservation.status);
-                                const car = reservation.car || {};
+                                const car = reservation.car || null;
+                                const isArchivedCar = !car || Boolean(car.isDeleted);
+                                const carTitle = car
+                                    ? `${car.brand} ${car.model}`
+                                    : (reservation.carNameSnapshot || 'Archived Vehicle');
+                                const carImage =
+                                    car?.image ||
+                                    car?.imageUrl ||
+                                    reservation.carImageSnapshot ||
+                                    assets.car_image1;
                                 const customer = reservation.user || {};
 
                                 return (
@@ -185,15 +192,22 @@ function ManageReservations() {
                                         <td className="p-4 pl-6 flex items-center gap-3.5">
                                             <div className="size-12 rounded-xl overflow-hidden border border-slate-100 shrink-0 bg-slate-50">
                                                 <img
-                                                    src={car.image || car.imageUrl}
-                                                    alt={`${car.brand} ${car.model}`}
-                                                    className="w-full h-full object-cover"
+                                                    src={carImage}
+                                                    alt={carTitle}
+                                                    className={`w-full h-full object-cover ${isArchivedCar ? 'opacity-80' : ''}`}
                                                 />
                                             </div>
                                             <div>
-                                                <p className="font-semibold text-slate-900 tracking-tight">
-                                                    {car.brand} {car.model}
-                                                </p>
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    <p className="font-semibold text-slate-900 tracking-tight">
+                                                        {carTitle}
+                                                    </p>
+                                                    {isArchivedCar && (
+                                                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-semibold uppercase tracking-wider">
+                                                            Archived
+                                                        </span>
+                                                    )}
+                                                </div>
                                                 <p className="text-xs text-slate-500 font-medium mt-0.5">
                                                     {customer.name || customer.email || `User #${reservation.userId}`}
                                                 </p>
@@ -250,7 +264,6 @@ function ManageReservations() {
                                                     </span>
                                                 )}
 
-                                                {/* Na mobilnom ekranu prikaži status bedž za zaključane rezervacije */}
                                                 {statusLabel !== 'Pending' && statusLabel !== 'Confirmed' && (
                                                     <span className={`px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-md border md:hidden ${STATUS_STYLES[statusLabel]}`}>
                                                         {statusLabel === 'NoShow' ? 'No-Show' : statusLabel}

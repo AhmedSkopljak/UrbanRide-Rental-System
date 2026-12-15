@@ -110,9 +110,10 @@ public class AdminService : IAdminService
                 return (false, "Automobil nije pronađen.");
             }
 
+            // 1. Zabrani brisanje ako postoje aktivne ili potvrđene rezervacije
             var hasActiveReservations = await _dbContext.Reservations
                 .AnyAsync(r => r.CarId == carId &&
-                              (r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Confirmed));
+                               (r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Confirmed));
 
             if (hasActiveReservations)
             {
@@ -123,6 +124,21 @@ public class AdminService : IAdminService
                 return (false, $"Nije moguće obrisati vozilo koje ima aktivne ili potvrđene rezervacije. {hint}");
             }
 
+            // 2. Provjeri da li postoje prošle/otkazane rezervacije za ovaj automobil
+            var hasHistoricalReservations = await _dbContext.Reservations
+                .AnyAsync(r => r.CarId == carId);
+
+            if (hasHistoricalReservations)
+            {
+                // Soft Delete: uklanja auto iz aktivne flote, ali čuva kompletnu istoriju rezervacija i prihoda
+                car.IsDeleted = true;
+                car.IsAvailable = false;
+                await _dbContext.SaveChangesAsync();
+
+                return (true, "Automobil je uklonjen iz aktivne flote, dok je istorija njegovih rezervacija sačuvana.");
+            }
+
+            // 3. Ako auto nema nijednu rezervaciju ikada, obriši ga trajno iz baze
             _dbContext.Cars.Remove(car);
             await _dbContext.SaveChangesAsync();
 

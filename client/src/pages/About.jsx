@@ -1,5 +1,6 @@
 ﻿import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import BranchMap from '../components/BranchMap.jsx';
 import {
     ABOUT_BRANCHES,
     ABOUT_CONTACT,
@@ -10,12 +11,6 @@ import {
 
 function About() {
     const [selectedBranch, setSelectedBranch] = useState(ABOUT_BRANCHES[0]);
-
-    const getMapUrl = (branch) => {
-        const delta = 0.025;
-        const bbox = `${branch.lng - delta},${branch.lat - delta},${branch.lng + delta},${branch.lat + delta}`;
-        return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${branch.lat},${branch.lng}`;
-    };
 
     const getPolicyIcon = (index) => {
         switch (index) {
@@ -116,7 +111,7 @@ function About() {
                 </div>
             </section>
 
-            {/* 2. KAKO FUNKCIONIŠE (ČIST HORIZONTALNI TOK BEZ ŠABLONSKIH KARTICA) */}
+            {/* 2. KAKO FUNKCIONIŠE */}
             <section className="max-w-6xl mx-auto px-6 md:px-12 py-16 border-b border-slate-200/80">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div>
@@ -152,7 +147,7 @@ function About() {
                 </div>
             </section>
 
-            {/* 3. POSLOVNICE + INTERAKTIVNA MAPA */}
+            {/* 3. POSLOVNICE + INTERAKTIVNA PREMIUM MAPA */}
             <section id="locations" className="max-w-6xl mx-auto px-6 md:px-12 py-16 border-b border-slate-200/80">
                 <div className="max-w-xl">
                     <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
@@ -162,7 +157,7 @@ function About() {
                         Branches in Bosnia & Herzegovina
                     </h2>
                     <p className="mt-2 text-sm text-slate-500">
-                        Select any branch below to inspect its exact map pin, address, and operating hours.
+                        Select any branch from the list or click a pin on the map to inspect its address and hours.
                     </p>
                 </div>
 
@@ -219,17 +214,13 @@ function About() {
                         })}
                     </div>
 
-                    {/* Desna strana: Interaktivna mapa + detalji */}
+                    {/* Desna strana: Custom Leaflet BranchMap + detalji */}
                     <div className="lg:col-span-7 flex flex-col rounded-2xl border border-slate-200/80 overflow-hidden bg-slate-50">
-                        <div className="w-full h-72 sm:h-80 bg-slate-100">
-                            <iframe
-                                key={selectedBranch.city}
-                                title={`UrbanRide ${selectedBranch.city} Map`}
-                                src={getMapUrl(selectedBranch)}
-                                className="w-full h-full border-0"
-                                loading="lazy"
-                            />
-                        </div>
+                        <BranchMap
+                            branches={ABOUT_BRANCHES}
+                            selectedBranch={selectedBranch}
+                            onSelectBranch={setSelectedBranch}
+                        />
 
                         <div className="p-5 sm:p-6 bg-white border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div className="space-y-1">
@@ -254,7 +245,7 @@ function About() {
                 </div>
             </section>
 
-            {/* 4. KEY TERMS BEFORE BOOKING — SA VIZUELNIM NAGLASCIMA I IKONICAMA */}
+            {/* 4. KEY TERMS BEFORE BOOKING */}
             <section className="max-w-6xl mx-auto px-6 md:px-12 py-16 border-b border-slate-200/80">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div>

@@ -86,7 +86,6 @@ function MyReservations() {
         fetchMyReservations();
     }, [token]);
 
-    // Resetuj stranicu na 1 kad promijeniš filter
     useEffect(() => {
         setCurrentPage(1);
     }, [activeFilter]);
@@ -196,7 +195,6 @@ function MyReservations() {
                 </div>
             ) : (
                 <>
-                    {/* Filter tabovi */}
                     <div className="mt-8 flex flex-wrap items-center gap-2">
                         {FILTER_TABS.map((tab) => {
                             const count = reservations.filter((r) => {
@@ -246,8 +244,24 @@ function MyReservations() {
                             <div className="space-y-6 mt-6">
                                 {paginatedReservations.map((reservation, index) => {
                                     const resId = reservation.id ?? reservation._id;
-                                    const car = reservation.car || {};
-                                    const carImage = car.image || car.imageUrl;
+                                    const car = reservation.car || null;
+                                    const isArchivedCar = !car || Boolean(car.isDeleted);
+
+                                    const carTitle = car
+                                        ? `${car.brand} ${car.model}`
+                                        : (reservation.carNameSnapshot || 'Archived Vehicle');
+
+                                    const carSubtitle = car
+                                        ? `${car.year} • ${car.category}`
+                                        : 'No longer in active fleet';
+
+                                    const carImage =
+                                        car?.image ||
+                                        car?.imageUrl ||
+                                        reservation.carImageSnapshot ||
+                                        assets.car_image1;
+
+                                    const pickupLocation = car?.location || 'UrbanRide Branch';
                                     const totalPrice = Number(reservation.totalPrice ?? reservation.price ?? 0).toFixed(2);
                                     const statusText = normalizeStatus(reservation.status);
 
@@ -262,22 +276,33 @@ function MyReservations() {
                                         >
                                             <div className="md:col-span-1">
                                                 <div
-                                                    onClick={() => car.id && navigate(`/car-details/${car.id}`)}
+                                                    onClick={() => !isArchivedCar && car?.id && navigate(`/car-details/${car.id}`)}
                                                     className={`rounded-xl overflow-hidden border border-slate-100 shadow-xs bg-slate-50 ${
-                                                        car.id ? 'cursor-pointer' : ''
+                                                        !isArchivedCar && car?.id ? 'cursor-pointer' : ''
                                                     }`}
                                                 >
                                                     <img
                                                         src={carImage}
-                                                        alt={`${car.brand} ${car.model}`}
-                                                        className="w-full h-auto aspect-[16/10] object-cover hover:scale-[1.03] transition-transform duration-500"
+                                                        alt={carTitle}
+                                                        className={`w-full h-auto aspect-[16/10] object-cover transition-transform duration-500 ${
+                                                            !isArchivedCar ? 'hover:scale-[1.03]' : 'opacity-90'
+                                                        }`}
                                                     />
                                                 </div>
-                                                <h2 className="text-base font-semibold text-slate-950 mt-4 tracking-tight">
-                                                    {car.brand} {car.model}
-                                                </h2>
+
+                                                <div className="mt-4 flex flex-wrap items-center gap-2">
+                                                    <h2 className="text-base font-semibold text-slate-950 tracking-tight">
+                                                        {carTitle}
+                                                    </h2>
+                                                    {isArchivedCar && (
+                                                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[10px] font-semibold uppercase tracking-wider">
+                                                            Archived
+                                                        </span>
+                                                    )}
+                                                </div>
+
                                                 <p className="text-xs text-slate-400 font-medium mt-1">
-                                                    {car.year} • {car.category}
+                                                    {carSubtitle}
                                                 </p>
                                             </div>
 
@@ -312,7 +337,7 @@ function MyReservations() {
                                                         </div>
                                                         <div>
                                                             <p className="text-[11px] uppercase tracking-wider font-bold text-slate-400">Pickup Location</p>
-                                                            <p className="font-semibold text-slate-700 mt-0.5">{car.location}</p>
+                                                            <p className="font-semibold text-slate-700 mt-0.5">{pickupLocation}</p>
                                                         </div>
                                                     </div>
                                                 </div>
