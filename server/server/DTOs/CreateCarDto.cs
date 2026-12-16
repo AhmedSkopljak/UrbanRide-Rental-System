@@ -14,7 +14,6 @@ public class CreateCarDto : IValidatableObject
     public string Model { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Year is required.")]
-    [Range(1990, 2027, ErrorMessage = "Year must be between 1990 and 2027.")]
     public int Year { get; set; }
 
     [Required(ErrorMessage = "Category is required.")]
@@ -54,9 +53,17 @@ public class CreateCarDto : IValidatableObject
     [Required(ErrorMessage = "Vehicle image is required.")]
     public IFormFile Image { get; set; } = null!;
 
-    // Additional validation for the image (file size and format)
+    // Dynamic year validation and image file validation (size and format)
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        int maxAllowedYear = DateTime.UtcNow.Year + 1;
+        if (Year < 1990 || Year > maxAllowedYear)
+        {
+            yield return new ValidationResult(
+                $"Year must be between 1990 and {maxAllowedYear}.",
+                new[] { nameof(Year) });
+        }
+
         if (Image != null)
         {
             const long maxFileSize = 5 * 1024 * 1024; // 5 MB

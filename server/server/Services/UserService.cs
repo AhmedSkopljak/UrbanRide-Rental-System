@@ -1,4 +1,5 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
+using System.Net.Mail;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
@@ -29,21 +30,27 @@ public class UserService : IUserService
         if (string.IsNullOrWhiteSpace(dto.Name) || string.IsNullOrWhiteSpace(dto.Email) ||
             string.IsNullOrWhiteSpace(dto.Password) || dto.Password.Length < 8)
         {
-            return (false, "Fill in all the fields", null);
+            return (false, "Please fill in all fields (password must be at least 8 characters).", null);
         }
 
-        var userExists = await _context.Users.AnyAsync(u => u.Email == dto.Email);
+        var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
+        if (!MailAddress.TryCreate(normalizedEmail, out _))
+        {
+            return (false, "Please enter a valid email address.", null);
+        }
+
+        var userExists = await _context.Users.AnyAsync(u => u.Email == normalizedEmail);
         if (userExists)
         {
-            return (false, "User with that email already exists", null);
+            return (false, "User with that email already exists.", null);
         }
 
         string hashedPassword = BCrypt.Net.BCrypt.HashPassword(dto.Password);
 
         var newUser = new User
         {
-            Name = dto.Name,
-            Email = dto.Email,
+            Name = dto.Name.Trim(),
+            Email = normalizedEmail,
             Password = hashedPassword
         };
 
@@ -51,25 +58,27 @@ public class UserService : IUserService
         await _context.SaveChangesAsync();
 
         string token = GenerateToken(newUser);
-        return (true, "User registered successfully", token);
+        return (true, "User registered successfully.", token);
     }
 
     public async Task<(bool Success, string Message, string? Token)> LoginAsync(LoginDto dto)
     {
-        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == dto.Email);
-        if (user == null)
+        if (string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrWhiteSpace(dto.Password))
         {
-            return (false, "User with that email doesn't exist", null);
+            return (false, "Invalid email or password.", null);
         }
 
-        bool isMatch = BCrypt.Net.BCrypt.Verify(dto.Password, user.Password);
-        if (!isMatch)
+        var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == normalizedEmail);
+
+        // Return a generic message so attackers cannot enumerate existing email addresses
+        if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.Password))
         {
-            return (false, "Invalid credentials", null);
+            return (false, "Invalid email or password.", null);
         }
 
         string token = GenerateToken(user);
-        return (true, "Login successful", token);
+        return (true, "Login successful.", token);
     }
 
     public async Task<(bool Success, string Message, User? User)> GetUserDataAsync(int userId)
@@ -77,10 +86,10 @@ public class UserService : IUserService
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
         if (user == null)
         {
-            return (false, "User does not exist", null);
+            return (false, "User does not exist.", null);
         }
 
-        return (true, "User found", user);
+        return (true, "User found.", user);
     }
 
     public async Task<(bool Success, string Message, string? ImageUrl)> UpdateUserImageAsync(int userId, UpdateUserImageDto dto)
@@ -90,29 +99,33 @@ public class UserService : IUserService
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
             if (user == null)
             {
-                return (false, "User does not exist", null);
+                return (false, "User does not exist.", null);
             }
 
             if (dto.Image == null || dto.Image.Length == 0)
             {
-                return (false, "Image file is required", null);
+                return (false, "Image file is required.", null);
             }
 
-            string uploadedUrl = await _imageService.UploadImageAsync(dto.Image);
+            string uploadedUrl = await _imageService.UploadImageAsync(dto.Image, folder: "/avatars");
             if (string.IsNullOrEmpty(uploadedUrl))
             {
-                return (false, "Failed to upload image", null);
+                return (false, "Failed to upload image.", null);
             }
 
             user.Image = uploadedUrl;
             user.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
 
-            return (true, "Profile image updated successfully", uploadedUrl);
+            return (true, "Profile image updated successfully.", uploadedUrl);
         }
-        catch (Exception ex)
+        catch (ArgumentException ex)
         {
-            return (false, $"Error uploading image: {ex.Message}", null);
+            return (false, ex.Message, null);
+        }
+        catch (Exception)
+        {
+            return (false, "An unexpected error occurred while uploading the profile image.", null);
         }
     }
 
@@ -151,9 +164,9 @@ public class UserService : IUserService
 
             return (true, "Profile updated successfully.", user);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            return (false, $"Error updating profile: {ex.Message}", null);
+            return (false, "An unexpected error occurred while updating the profile.", null);
         }
     }
 
@@ -172,7 +185,7 @@ public class UserService : IUserService
                 return (false, "Driver's license photo is required.", null);
             }
 
-            string uploadedUrl = await _imageService.UploadImageAsync(licenseImage);
+            string uploadedUrl = await _imageService.UploadImageAsync(licenseImage, folder: "/licenses", isPrivate: true);
             if (string.IsNullOrEmpty(uploadedUrl))
             {
                 return (false, "Failed to upload photo.", null);
@@ -187,9 +200,13 @@ public class UserService : IUserService
 
             return (true, "Driver's license submitted for verification.", uploadedUrl);
         }
-        catch (Exception ex)
+        catch (ArgumentException ex)
         {
-            return (false, $"Error uploading driver's license: {ex.Message}", null);
+            return (false, ex.Message, null);
+        }
+        catch (Exception)
+        {
+            return (false, "An unexpected error occurred while uploading the driver's license.", null);
         }
     }
 
@@ -220,9 +237,9 @@ public class UserService : IUserService
 
             return (true, "Password changed successfully.");
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            return (false, $"Error changing password: {ex.Message}");
+            return (false, "An unexpected error occurred while changing the password.");
         }
     }
 

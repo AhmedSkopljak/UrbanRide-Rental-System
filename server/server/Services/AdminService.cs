@@ -22,6 +22,12 @@ public class AdminService : IAdminService
     {
         try
         {
+            int maxAllowedYear = DateTime.UtcNow.Year + 1;
+            if (dto.Year < 1990 || dto.Year > maxAllowedYear)
+            {
+                return (false, $"Vehicle year must be between 1990 and {maxAllowedYear}.", null);
+            }
+
             string imageUrl = await _imageService.UploadImageAsync(dto.Image);
 
             var car = new Car()
@@ -51,9 +57,9 @@ public class AdminService : IAdminService
         {
             return (false, e.Message, null);
         }
-        catch (Exception e)
+        catch (Exception)
         {
-            return (false, $"Server error while adding vehicle: {e.Message}", null);
+            return (false, "An unexpected server error occurred while adding the vehicle.", null);
         }
     }
 
@@ -94,9 +100,9 @@ public class AdminService : IAdminService
             string statusText = car.IsAvailable ? "available" : "unavailable";
             return (true, $"Vehicle is now {statusText}.", car.IsAvailable);
         }
-        catch (Exception e)
+        catch (Exception)
         {
-            return (false, $"Error changing availability: {e.Message}", null);
+            return (false, "An unexpected error occurred while changing vehicle availability.", null);
         }
     }
 
@@ -144,9 +150,9 @@ public class AdminService : IAdminService
 
             return (true, "Vehicle deleted successfully.");
         }
-        catch (Exception e)
+        catch (Exception)
         {
-            return (false, $"Error deleting vehicle: {e.Message}");
+            return (false, "An unexpected error occurred while deleting the vehicle.");
         }
     }
 
@@ -172,7 +178,7 @@ public class AdminService : IAdminService
             .CountAsync(r => r.Status == ReservationStatus.Pending);
 
         var completedReservations = await _dbContext.Reservations
-            .CountAsync(r => r.Status == ReservationStatus.Confirmed || r.Status == ReservationStatus.Completed);
+            .CountAsync(r => r.Status == ReservationStatus.Completed);
 
         var recentReservations = await _dbContext.Reservations
             .AsNoTracking()
@@ -202,6 +208,12 @@ public class AdminService : IAdminService
     {
         try
         {
+            int maxAllowedYear = DateTime.UtcNow.Year + 1;
+            if (carDto.Year < 1990 || carDto.Year > maxAllowedYear)
+            {
+                return (false, $"Vehicle year must be between 1990 and {maxAllowedYear}.", null);
+            }
+
             var car = await _dbContext.Cars.FindAsync(id);
             if (car == null)
             {
@@ -233,9 +245,9 @@ public class AdminService : IAdminService
         {
             return (false, e.Message, null);
         }
-        catch (Exception e)
+        catch (Exception)
         {
-            return (false, $"Error updating vehicle: {e.Message}", null);
+            return (false, "An unexpected error occurred while updating the vehicle.", null);
         }
     }
 
@@ -301,9 +313,9 @@ public class AdminService : IAdminService
 
             return (true, $"Driver verification for {user.Name} has been {statusLabel}.");
         }
-        catch (Exception e)
+        catch (Exception)
         {
-            return (false, $"Error verifying driver: {e.Message}");
+            return (false, "An unexpected error occurred while verifying the driver.");
         }
     }
 }

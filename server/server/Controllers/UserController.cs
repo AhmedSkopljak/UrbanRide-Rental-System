@@ -1,6 +1,7 @@
 ﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using server.DTOs;
 using server.Interfaces;
 
@@ -17,6 +18,7 @@ public class UserController : ControllerBase
         _userService = userService;
     }
 
+    [EnableRateLimiting("auth")]
     [HttpPost("register")]
     public async Task<IActionResult> RegisterUser([FromBody] RegisterDto dto)
     {
@@ -29,6 +31,7 @@ public class UserController : ControllerBase
         return Ok(new { success = true, message = result.Message, token = result.Token });
     }
 
+    [EnableRateLimiting("auth")]
     [HttpPost("login")]
     public async Task<IActionResult> LoginUser([FromBody] LoginDto dto)
     {
@@ -62,9 +65,9 @@ public class UserController : ControllerBase
 
             return Ok(new { success = true, user = result.User });
         }
-        catch (Exception e)
+        catch (Exception)
         {
-            return StatusCode(500, new { success = false, message = e.Message });
+            return StatusCode(500, new { success = false, message = "An unexpected error occurred while retrieving user data." });
         }
     }
 

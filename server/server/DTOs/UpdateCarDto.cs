@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace server.DTOs;
 
-public class UpdateCarDto
+public class UpdateCarDto : IValidatableObject
 {
     [Required(ErrorMessage = "Brand is required.")]
     [StringLength(50, MinimumLength = 2, ErrorMessage = "Brand must be between 2 and 50 characters.")]
@@ -14,7 +14,6 @@ public class UpdateCarDto
     public string Model { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Year is required.")]
-    [Range(1990, 2027, ErrorMessage = "Year must be between 1990 and 2027.")]
     public int Year { get; set; }
 
     [Required(ErrorMessage = "Category is required.")]
@@ -52,4 +51,31 @@ public class UpdateCarDto
     public string Description { get; set; } = string.Empty;
 
     public IFormFile? Image { get; set; }
+
+    // Dynamic year validation and optional image file validation
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        int maxAllowedYear = DateTime.UtcNow.Year + 1;
+        if (Year < 1990 || Year > maxAllowedYear)
+        {
+            yield return new ValidationResult(
+                $"Year must be between 1990 and {maxAllowedYear}.",
+                new[] { nameof(Year) });
+        }
+
+        if (Image != null && Image.Length > 0)
+        {
+            const long maxFileSize = 5 * 1024 * 1024; // 5 MB
+            if (Image.Length > maxFileSize)
+            {
+                yield return new ValidationResult("Image size cannot exceed 5MB.", new[] { nameof(Image) });
+            }
+
+            var allowedContentTypes = new[] { "image/jpeg", "image/jpg", "image/png", "image/webp" };
+            if (!allowedContentTypes.Contains(Image.ContentType.ToLowerInvariant()))
+            {
+                yield return new ValidationResult("Only JPG, PNG, and WEBP image formats are allowed.", new[] { nameof(Image) });
+            }
+        }
+    }
 }

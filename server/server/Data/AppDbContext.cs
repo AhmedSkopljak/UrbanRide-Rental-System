@@ -17,6 +17,13 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
+        // 0. Configure User unique email constraint
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.HasIndex(u => u.Email)
+                .IsUnique();
+        });
+
         // 1. Configure Car -> Admin (User) relationship + global filter for soft-deleted vehicles
         modelBuilder.Entity<Car>(entity =>
         {
