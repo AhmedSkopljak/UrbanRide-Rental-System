@@ -1,6 +1,5 @@
 ﻿import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { assets } from '../assets/assets.js';
 import Loader from '../components/Loader.jsx';
 import { useAppContext } from '../context/AppContext.jsx';
 import CarInfoSection from '../components/car-details/CarInfoSection.jsx';
@@ -20,27 +19,34 @@ function CarDetails() {
         } else if (cars.length === 0) {
             fetchCars();
         }
-    }, [id, cars]);
+    }, [id, cars, fetchCars]);
 
     if (!car) return <Loader />;
 
     return (
-        <div className="px-6 md:px-16 lg:px-24 xl:px-32 py-12 mt-8 max-w-7xl mx-auto">
-            <button
-                onClick={() => navigate('/cars')}
-                className="group flex items-center gap-2 mb-8 text-slate-500 hover:text-slate-800 transition-colors duration-200 cursor-pointer font-medium text-sm"
-            >
-                <img
-                    src={assets.arrow_icon}
-                    alt="arrow"
-                    className="rotate-180 opacity-60 transition-transform duration-300 group-hover:-translate-x-1"
-                />
-                Back to all cars
-            </button>
-
+        <div className="px-6 md:px-16 lg:px-24 xl:px-32 py-8 max-w-7xl mx-auto">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-14 items-start">
                 <div className="lg:col-span-2 space-y-10">
-                    <CarInfoSection car={car} />
+                    <div className="relative">
+                        <button
+                            onClick={() => navigate('/cars')}
+                            className="group absolute top-4 left-4 z-10 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/85 backdrop-blur-md border border-white/60 text-slate-900 hover:bg-white shadow-sm transition-all duration-200 cursor-pointer text-xs font-semibold"
+                        >
+                            <svg
+                                className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-0.5"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                strokeWidth={2.2}
+                            >
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                            </svg>
+                            All Cars
+                        </button>
+
+                        <CarInfoSection car={car} />
+                    </div>
+
                     <CarReviewsSection carId={car.id ?? id} />
                 </div>
 

@@ -62,6 +62,17 @@ public class Car
     [Required]
     public string Description { get; set; } = string.Empty;
 
+    // Stored as comma-separated values in DB, ignored in JSON output
+    [JsonIgnore]
+    public string? FeaturesRaw { get; set; }
+
+    // Exposed as a clean string list to the frontend
+    [NotMapped]
+    [JsonPropertyName("features")]
+    public List<string> Features => string.IsNullOrWhiteSpace(FeaturesRaw)
+        ? new List<string>()
+        : FeaturesRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+
     [JsonPropertyName("isAvailable")]
     public bool IsAvailable { get; set; } = true;
 

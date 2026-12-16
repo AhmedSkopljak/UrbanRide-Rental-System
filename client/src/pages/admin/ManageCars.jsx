@@ -1,12 +1,37 @@
 ﻿import React, { useEffect, useMemo, useState } from 'react';
 import Title from "../../components/admin/Title.jsx";
-import CarFormFields from "../../components/CarFormFields.jsx";
 import Pagination from "../../components/Pagination.jsx";
 import { useAppContext } from "../../context/AppContext.jsx";
 import { getCarPricing } from "../../utils/pricing.js";
 import { toast } from "react-hot-toast";
+import {
+    BRAND_LIST,
+    CAR_BRANDS_MODELS,
+    CATEGORY_OPTIONS,
+    FUEL_OPTIONS,
+    LOCATION_OPTIONS,
+    SEATING_OPTIONS,
+    TRANSMISSION_OPTIONS
+} from "../../components/constants/CarOptions.jsx";
 
 const ITEMS_PER_PAGE = 8;
+
+const FEATURE_OPTIONS = [
+    'GPS Navigation',
+    '360° Camera System',
+    'Rear Parking Camera',
+    'Apple CarPlay & Android Auto',
+    'Bluetooth & USB',
+    'Heated Seats',
+    'Leather Interior',
+    'Panoramic Sunroof',
+    'Adaptive Cruise Control',
+    'Keyless Entry & Start',
+    'Premium Sound System',
+    'All-Wheel Drive (AWD)',
+    'Parking Sensors',
+    'Full Insurance Coverage',
+];
 
 function ManageCars() {
     const { currency, axios, isAdmin, fetchCars: refreshGlobalCars } = useAppContext();
@@ -16,11 +41,16 @@ function ManageCars() {
 
     // State for Edit modal
     const [editingCar, setEditingCar] = useState(null);
+    const [activeTab, setActiveTab] = useState('general'); // 'general' | 'specs' | 'features'
     const [newImageFile, setNewImageFile] = useState(null);
     const [newImagePreview, setNewImagePreview] = useState(null);
     const [isUpdating, setIsUpdating] = useState(false);
 
-    // 1. Fetch all cars from the database
+    // Custom brand/model/feature states for modal
+    const [isCustomBrand, setIsCustomBrand] = useState(false);
+    const [isCustomModel, setIsCustomModel] = useState(false);
+    const [customFeature, setCustomFeature] = useState('');
+
     const fetchAdminCars = async () => {
         try {
             setLoading(true);
@@ -45,7 +75,6 @@ function ManageCars() {
         }
     }, [isAdmin]);
 
-    // Go back to the previous page if the only remaining item on the last page is deleted
     useEffect(() => {
         const totalPages = Math.max(1, Math.ceil(cars.length / ITEMS_PER_PAGE));
         if (currentPage > totalPages) {
@@ -53,7 +82,6 @@ function ManageCars() {
         }
     }, [cars.length, currentPage]);
 
-    // Release object URL from memory when preview changes or closes
     useEffect(() => {
         return () => {
             if (newImagePreview) {
@@ -62,12 +90,20 @@ function ManageCars() {
         };
     }, [newImagePreview]);
 
+    useEffect(() => {
+        if (!editingCar) return;
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') closeEditModal();
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [editingCar]);
+
     const paginatedCars = useMemo(() => {
         const start = (currentPage - 1) * ITEMS_PER_PAGE;
         return cars.slice(start, start + ITEMS_PER_PAGE);
     }, [cars, currentPage]);
 
-    // 2. Toggle availability status (Available <-> Unavailable)
     const toggleAvailability = async (carId) => {
         try {
             const { data } = await axios.patch(`/api/Admin/toggle-availability/${carId}`);
@@ -84,7 +120,6 @@ function ManageCars() {
         }
     };
 
-    // 3. Delete car
     const deleteCar = async (carId, carName) => {
         const confirmed = window.confirm(`Are you sure you want to delete ${carName}?`);
         if (!confirmed) return;
@@ -104,15 +139,23 @@ function ManageCars() {
         }
     };
 
-    // Open modal with normalized fields
     const openEditModal = (car) => {
         setNewImageFile(null);
         setNewImagePreview(null);
+        setCustomFeature('');
+        setActiveTab('general');
+
+        const brandInList = BRAND_LIST.includes(car.brand);
+        setIsCustomBrand(!brandInList);
+        const modelsForBrand = brandInList ? (CAR_BRANDS_MODELS[car.brand] || []) : [];
+        setIsCustomModel(!brandInList || !modelsForBrand.includes(car.model));
+
         setEditingCar({
             ...car,
             fuelType: car.fuelType || car.fuel_type || 'Petrol',
             seatingCapacity: Number(car.seatingCapacity ?? car.seating_capacity ?? 5),
             discountPercentage: Number(car.discountPercentage ?? car.DiscountPercentage ?? 0),
+            features: Array.isArray(car.features) ? car.features : [],
         });
     };
 
@@ -122,10 +165,56 @@ function ManageCars() {
         setNewImagePreview(null);
     };
 
+    const updateField = (field, value) => {
+        setEditingCar(prev => ({ ...prev, [field]: value }));
+    };
+
+    const handleBrandSelect = (value) => {
+        if (value === '__OTHER__') {
+            setIsCustomBrand(true);
+            setIsCustomModel(true);
+            updateField('brand', '');
+            updateField('model', '');
+        } else {
+            setIsCustomBrand(false);
+            setIsCustomModel(false);
+            updateField('brand', value);
+            updateField('model', '');
+        }
+    };
+
+    const handleModelSelect = (value) => {
+        if (value === '__OTHER__') {
+            setIsCustomModel(true);
+            updateField('model', '');
+        } else {
+            setIsCustomModel(false);
+            updateField('model', value);
+        }
+    };
+
+    const toggleFeature = (feature) => {
+        const current = editingCar.features || [];
+        const exists = current.includes(feature);
+        updateField(
+            'features',
+            exists ? current.filter((item) => item !== feature) : [...current, feature]
+        );
+    };
+
+    const handleAddCustomFeature = () => {
+        const trimmed = customFeature.trim().replace(/,/g, '');
+        if (!trimmed) return;
+        const current = editingCar.features || [];
+        if (!current.some((f) => f.toLowerCase() === trimmed.toLowerCase())) {
+            updateField('features', [...current, trimmed]);
+        }
+        setCustomFeature('');
+    };
+
     const handleImageSelect = (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
-
         setNewImageFile(file);
         setNewImagePreview(URL.createObjectURL(file));
     };
@@ -135,7 +224,6 @@ function ManageCars() {
         setNewImagePreview(null);
     };
 
-    // 4. Save changes from the Edit modal (multipart/form-data)
     const handleUpdateCar = async (e) => {
         e.preventDefault();
         if (!editingCar || isUpdating) return;
@@ -160,6 +248,10 @@ function ManageCars() {
             formData.append('seatingCapacity', String(Number(editingCar.seatingCapacity)));
             formData.append('location', editingCar.location);
             formData.append('description', editingCar.description.trim());
+
+            (editingCar.features || []).forEach((feature) => {
+                formData.append('features', feature);
+            });
 
             if (newImageFile) {
                 formData.append('image', newImageFile);
@@ -190,6 +282,25 @@ function ManageCars() {
             setIsUpdating(false);
         }
     };
+
+    const inputClass =
+        "w-full px-4 py-2.5 rounded-xl text-slate-800 placeholder-slate-400 border border-slate-200 bg-slate-50/40 focus:bg-white focus:border-slate-400 focus:outline-none transition-all duration-150";
+
+    const availableModels = editingCar && !isCustomBrand && editingCar.brand
+        ? (CAR_BRANDS_MODELS[editingCar.brand] || [])
+        : [];
+
+    const selectedFeatures = editingCar?.features || [];
+    const allFeatureOptions = [
+        ...FEATURE_OPTIONS,
+        ...selectedFeatures.filter((f) => !FEATURE_OPTIONS.includes(f))
+    ];
+
+    const basePrice = Number(editingCar?.pricePerDay || 0);
+    const discountPct = Number(editingCar?.discountPercentage || 0);
+    const promoDailyPrice = discountPct > 0 && discountPct <= 90 && basePrice > 0
+        ? ((basePrice * (100 - discountPct)) / 100).toFixed(2)
+        : null;
 
     return (
         <div className="px-6 py-10 md:px-12 flex-1 max-w-6xl mx-auto text-sm">
@@ -290,7 +401,6 @@ function ManageCars() {
 
                                         <td className="p-4 pr-6">
                                             <div className="flex items-center justify-end gap-1.5">
-                                                {/* Toggle Availability */}
                                                 <button
                                                     onClick={() => toggleAvailability(car.id)}
                                                     className="p-2 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors duration-200 cursor-pointer"
@@ -308,7 +418,6 @@ function ManageCars() {
                                                     )}
                                                 </button>
 
-                                                {/* Edit Car */}
                                                 <button
                                                     onClick={() => openEditModal(car)}
                                                     className="p-2 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-indigo-600 transition-colors duration-200 cursor-pointer"
@@ -319,7 +428,6 @@ function ManageCars() {
                                                     </svg>
                                                 </button>
 
-                                                {/* Delete Car */}
                                                 <button
                                                     onClick={() => deleteCar(car.id, `${car.brand} ${car.model}`)}
                                                     className="p-2 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors duration-200 cursor-pointer"
@@ -349,90 +457,417 @@ function ManageCars() {
                 />
             )}
 
-            {/* Edit car modal */}
+            {/* Tabbed Edit Car Modal */}
             {editingCar && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-                    <div className="bg-white rounded-2xl border border-slate-100 shadow-xl w-full max-w-xl p-6 space-y-5 max-h-[90vh] overflow-y-auto">
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                            <h2 className="text-base font-bold text-slate-900">
-                                Edit {editingCar.brand} {editingCar.model}
-                            </h2>
-                            <button
-                                type="button"
-                                onClick={closeEditModal}
-                                className="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer"
-                            >
-                                ✕
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleUpdateCar} className="space-y-4">
-                            {/* Image replacement section */}
-                            <div className="flex items-center gap-4 p-3.5 bg-slate-50/70 border border-slate-100 rounded-xl">
-                                <div className="w-24 h-16 rounded-lg overflow-hidden border border-slate-200 bg-white shrink-0">
-                                    <img
-                                        src={newImagePreview || editingCar.image || editingCar.imageUrl}
-                                        alt={`${editingCar.brand} ${editingCar.model}`}
-                                        className="w-full h-full object-cover"
-                                    />
-                                </div>
-
-                                <div className="flex-1 min-w-0">
-                                    <p className="text-xs font-semibold text-slate-800">
-                                        {newImageFile ? 'New image selected' : 'Vehicle Photo'}
+                <div
+                    onClick={closeEditModal}
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4 sm:p-6"
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="bg-white rounded-2xl border border-slate-100 shadow-2xl w-full max-w-2xl flex flex-col max-h-[90vh] overflow-hidden"
+                    >
+                        {/* Header */}
+                        <div className="px-6 sm:px-8 pt-6 pb-4 border-b border-slate-100 shrink-0">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <h2 className="text-lg font-bold text-slate-900">
+                                        Edit {editingCar.brand} {editingCar.model}
+                                    </h2>
+                                    <p className="text-xs text-slate-400 mt-0.5">
+                                        Switch tabs to update basic info, specifications, or equipment
                                     </p>
-                                    <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                                        {newImageFile ? newImageFile.name : 'Optional — keep current photo or upload a replacement'}
-                                    </p>
-
-                                    <div className="flex items-center gap-2 mt-2">
-                                        <label className="px-3 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer transition-colors">
-                                            Change Photo
-                                            <input
-                                                type="file"
-                                                accept="image/*"
-                                                onChange={handleImageSelect}
-                                                className="hidden"
-                                            />
-                                        </label>
-
-                                        {newImageFile && (
-                                            <button
-                                                type="button"
-                                                onClick={clearSelectedImage}
-                                                className="px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer transition-colors"
-                                            >
-                                                Undo
-                                            </button>
-                                        )}
-                                    </div>
                                 </div>
-                            </div>
-
-                            <CarFormFields
-                                car={editingCar}
-                                onChange={(field, value) => setEditingCar(prev => ({ ...prev, [field]: value }))}
-                                currency={currency}
-                                compact
-                            />
-
-                            <div className="flex items-center justify-end gap-3 pt-2">
                                 <button
                                     type="button"
                                     onClick={closeEditModal}
-                                    className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 cursor-pointer"
+                                    className="size-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                                    aria-label="Close modal"
                                 >
-                                    Cancel
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={isUpdating}
-                                    className="px-5 py-2 rounded-xl bg-primary text-white font-semibold hover:opacity-90 cursor-pointer disabled:opacity-50"
-                                >
-                                    {isUpdating ? "Saving..." : "Save Changes"}
+                                    ✕
                                 </button>
                             </div>
+
+                            {/* Clean Navigation Tabs */}
+                            <div className="flex gap-2 mt-5 p-1 bg-slate-100/80 rounded-xl">
+                                {[
+                                    { id: 'general', label: 'General & Pricing' },
+                                    { id: 'specs', label: 'Specs & Description' },
+                                    { id: 'features', label: `Features (${selectedFeatures.length})` },
+                                ].map((tab) => (
+                                    <button
+                                        key={tab.id}
+                                        type="button"
+                                        onClick={() => setActiveTab(tab.id)}
+                                        className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                                            activeTab === tab.id
+                                                ? 'bg-white text-slate-900 shadow-xs'
+                                                : 'text-slate-500 hover:text-slate-800'
+                                        }`}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Body */}
+                        <form id="edit-car-form" onSubmit={handleUpdateCar} className="p-6 sm:p-8 overflow-y-auto flex-1">
+                            {/* TAB 1: GENERAL & PRICING */}
+                            {activeTab === 'general' && (
+                                <div className="space-y-6">
+                                    {/* Photo */}
+                                    <div className="flex items-center gap-4 p-4 bg-slate-50/70 border border-slate-100 rounded-xl">
+                                        <div className="w-28 h-18 rounded-lg overflow-hidden border border-slate-200 bg-white shrink-0">
+                                            <img
+                                                src={newImagePreview || editingCar.image || editingCar.imageUrl}
+                                                alt={`${editingCar.brand} ${editingCar.model}`}
+                                                className="w-full h-full object-cover"
+                                            />
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-xs font-semibold text-slate-800">
+                                                {newImageFile ? 'New image selected' : 'Vehicle Photo'}
+                                            </p>
+                                            <p className="text-xs text-slate-400 truncate mt-0.5">
+                                                {newImageFile ? newImageFile.name : 'Keep current photo or upload a new one'}
+                                            </p>
+                                            <div className="flex items-center gap-2 mt-2.5">
+                                                <label className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer transition-colors">
+                                                    Change Photo
+                                                    <input
+                                                        type="file"
+                                                        accept="image/*"
+                                                        onChange={handleImageSelect}
+                                                        className="hidden"
+                                                    />
+                                                </label>
+                                                {newImageFile && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={clearSelectedImage}
+                                                        className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
+                                                    >
+                                                        Undo
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Brand & Model */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                        <div className="flex flex-col gap-1.5">
+                                            <div className="flex items-center justify-between">
+                                                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Brand</label>
+                                                {isCustomBrand && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleBrandSelect('')}
+                                                        className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                                                    >
+                                                        Back to list
+                                                    </button>
+                                                )}
+                                            </div>
+                                            {isCustomBrand ? (
+                                                <input
+                                                    type="text"
+                                                    className={inputClass}
+                                                    value={editingCar.brand}
+                                                    onChange={e => updateField('brand', e.target.value)}
+                                                />
+                                            ) : (
+                                                <select
+                                                    value={editingCar.brand}
+                                                    onChange={e => handleBrandSelect(e.target.value)}
+                                                    className={`${inputClass} cursor-pointer`}
+                                                >
+                                                    <option value="">Select Brand</option>
+                                                    {BRAND_LIST.map((b) => (
+                                                        <option key={b} value={b}>{b}</option>
+                                                    ))}
+                                                    <option value="__OTHER__">+ Other (Custom brand)</option>
+                                                </select>
+                                            )}
+                                        </div>
+
+                                        <div className="flex flex-col gap-1.5">
+                                            <div className="flex items-center justify-between">
+                                                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Model</label>
+                                                {isCustomModel && !isCustomBrand && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleModelSelect('')}
+                                                        className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                                                    >
+                                                        Back to list
+                                                    </button>
+                                                )}
+                                            </div>
+                                            {isCustomModel ? (
+                                                <input
+                                                    type="text"
+                                                    className={inputClass}
+                                                    value={editingCar.model}
+                                                    onChange={e => updateField('model', e.target.value)}
+                                                />
+                                            ) : (
+                                                <select
+                                                    value={editingCar.model}
+                                                    disabled={!editingCar.brand}
+                                                    onChange={e => handleModelSelect(e.target.value)}
+                                                    className={`${inputClass} cursor-pointer disabled:opacity-50`}
+                                                >
+                                                    <option value="">Select Model</option>
+                                                    {availableModels.map((m) => (
+                                                        <option key={m} value={m}>{m}</option>
+                                                    ))}
+                                                    {editingCar.brand && <option value="__OTHER__">+ Other (Custom model)</option>}
+                                                </select>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Year & Category */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                        <div className="flex flex-col gap-1.5">
+                                            <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Year</label>
+                                            <input
+                                                type="number"
+                                                className={inputClass}
+                                                value={editingCar.year}
+                                                onChange={e => updateField('year', e.target.value)}
+                                            />
+                                        </div>
+
+                                        <div className="flex flex-col gap-1.5">
+                                            <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Category</label>
+                                            <select
+                                                value={editingCar.category}
+                                                onChange={e => updateField('category', e.target.value)}
+                                                className={`${inputClass} cursor-pointer`}
+                                            >
+                                                <option value="">Select Category</option>
+                                                {!CATEGORY_OPTIONS.includes(editingCar.category) && editingCar.category && (
+                                                    <option value={editingCar.category}>{editingCar.category}</option>
+                                                )}
+                                                {CATEGORY_OPTIONS.map((cat) => (
+                                                    <option key={cat} value={cat}>{cat}</option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    {/* Price & Discount */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                        <div className="flex flex-col gap-1.5">
+                                            <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                                Daily Price ({currency})
+                                            </label>
+                                            <input
+                                                type="number"
+                                                step="0.01"
+                                                className={inputClass}
+                                                value={editingCar.pricePerDay}
+                                                onChange={e => updateField('pricePerDay', e.target.value)}
+                                            />
+                                        </div>
+
+                                        <div className="flex flex-col gap-1.5">
+                                            <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                                Discount (%)
+                                            </label>
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                max="90"
+                                                className={inputClass}
+                                                value={editingCar.discountPercentage ?? 0}
+                                                onChange={e => updateField('discountPercentage', e.target.value)}
+                                            />
+                                            {promoDailyPrice && (
+                                                <p className="text-xs font-semibold text-emerald-600">
+                                                    Promo rate: {currency}{promoDailyPrice} / day
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* TAB 2: SPECS & DESCRIPTION */}
+                            {activeTab === 'specs' && (
+                                <div className="space-y-6">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                        <div className="flex flex-col gap-1.5">
+                                            <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Transmission</label>
+                                            <select
+                                                value={editingCar.transmission}
+                                                onChange={e => updateField('transmission', e.target.value)}
+                                                className={`${inputClass} cursor-pointer`}
+                                            >
+                                                {TRANSMISSION_OPTIONS.map((tr) => (
+                                                    <option key={tr} value={tr}>{tr}</option>
+                                                ))}
+                                            </select>
+                                        </div>
+
+                                        <div className="flex flex-col gap-1.5">
+                                            <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Fuel Type</label>
+                                            <select
+                                                value={editingCar.fuelType}
+                                                onChange={e => updateField('fuelType', e.target.value)}
+                                                className={`${inputClass} cursor-pointer`}
+                                            >
+                                                {FUEL_OPTIONS.map((fuel) => (
+                                                    <option key={fuel} value={fuel}>{fuel}</option>
+                                                ))}
+                                            </select>
+                                        </div>
+
+                                        <div className="flex flex-col gap-1.5">
+                                            <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Seating Capacity</label>
+                                            <select
+                                                value={editingCar.seatingCapacity}
+                                                onChange={e => updateField('seatingCapacity', e.target.value)}
+                                                className={`${inputClass} cursor-pointer`}
+                                            >
+                                                {SEATING_OPTIONS.map((seats) => (
+                                                    <option key={seats} value={seats}>{seats} Seats</option>
+                                                ))}
+                                            </select>
+                                        </div>
+
+                                        <div className="flex flex-col gap-1.5">
+                                            <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Location</label>
+                                            <select
+                                                value={editingCar.location}
+                                                onChange={e => updateField('location', e.target.value)}
+                                                className={`${inputClass} cursor-pointer`}
+                                            >
+                                                {!LOCATION_OPTIONS.includes(editingCar.location) && editingCar.location && (
+                                                    <option value={editingCar.location}>{editingCar.location}</option>
+                                                )}
+                                                {LOCATION_OPTIONS.map((city) => (
+                                                    <option key={city} value={city}>{city}</option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex flex-col gap-1.5">
+                                        <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Description</label>
+                                        <textarea
+                                            rows={5}
+                                            placeholder="Describe condition, driving experience, or special rules..."
+                                            className={`${inputClass} resize-none`}
+                                            value={editingCar.description}
+                                            onChange={e => updateField('description', e.target.value)}
+                                        />
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* TAB 3: FEATURES & AMENITIES */}
+                            {activeTab === 'features' && (
+                                <div className="space-y-5">
+                                    <div className="flex items-center justify-between">
+                                        <p className="text-xs font-medium text-slate-500">
+                                            Select all features included with this vehicle
+                                        </p>
+                                        {selectedFeatures.length > 0 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => updateField('features', [])}
+                                                className="text-xs font-semibold text-slate-400 hover:text-slate-700 cursor-pointer"
+                                            >
+                                                Clear all
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                        {allFeatureOptions.map((feature) => {
+                                            const checked = selectedFeatures.includes(feature);
+                                            return (
+                                                <label
+                                                    key={feature}
+                                                    className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl border text-xs font-medium cursor-pointer select-none transition-all ${
+                                                        checked
+                                                            ? 'border-slate-900 bg-slate-900 text-white'
+                                                            : 'border-slate-200 bg-slate-50/40 text-slate-600 hover:border-slate-300 hover:bg-white'
+                                                    }`}
+                                                >
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={checked}
+                                                        onChange={() => toggleFeature(feature)}
+                                                        className="sr-only"
+                                                    />
+                                                    <span
+                                                        className={`flex items-center justify-center size-4 rounded border shrink-0 ${
+                                                            checked
+                                                                ? 'bg-white border-white text-slate-900'
+                                                                : 'border-slate-300 bg-white'
+                                                        }`}
+                                                    >
+                                                        {checked && (
+                                                            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                                                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                                                            </svg>
+                                                        )}
+                                                    </span>
+                                                    <span>{feature}</span>
+                                                </label>
+                                            );
+                                        })}
+                                    </div>
+
+                                    <div className="flex gap-2 pt-2">
+                                        <input
+                                            type="text"
+                                            placeholder="Add custom feature (e.g. Akrapovič Exhaust)..."
+                                            value={customFeature}
+                                            onChange={(e) => setCustomFeature(e.target.value)}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter') {
+                                                    e.preventDefault();
+                                                    handleAddCustomFeature();
+                                                }
+                                            }}
+                                            className="flex-1 px-4 py-2.5 text-xs rounded-xl border border-slate-200 bg-slate-50/40 text-slate-800 placeholder-slate-400 focus:bg-white focus:border-slate-400 focus:outline-none"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={handleAddCustomFeature}
+                                            className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer transition-colors shrink-0"
+                                        >
+                                            + Add
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
                         </form>
+
+                        {/* Footer */}
+                        <div className="flex items-center justify-end gap-3 px-6 sm:px-8 py-4 border-t border-slate-100 bg-slate-50/50 shrink-0">
+                            <button
+                                type="button"
+                                onClick={closeEditModal}
+                                className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 font-semibold hover:bg-slate-50 transition-colors cursor-pointer"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                form="edit-car-form"
+                                disabled={isUpdating}
+                                className="px-6 py-2.5 rounded-xl bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
+                            >
+                                {isUpdating ? "Saving..." : "Save Changes"}
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

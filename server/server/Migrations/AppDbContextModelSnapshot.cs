@@ -54,6 +54,9 @@ namespace server.Migrations
                         .HasColumnType("int")
                         .HasAnnotation("Relational:JsonPropertyName", "discountPercentage");
 
+                    b.Property<string>("FeaturesRaw")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("FuelType")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)")

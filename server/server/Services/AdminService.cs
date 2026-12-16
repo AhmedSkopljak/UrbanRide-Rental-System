@@ -30,6 +30,12 @@ public class AdminService : IAdminService
 
             string imageUrl = await _imageService.UploadImageAsync(dto.Image);
 
+            var cleanFeatures = dto.Features?
+                .Where(f => !string.IsNullOrWhiteSpace(f))
+                .Select(f => f.Trim())
+                .Distinct()
+                .ToList();
+
             var car = new Car()
             {
                 AdminId = adminId,
@@ -44,6 +50,7 @@ public class AdminService : IAdminService
                 DiscountPercentage = Math.Clamp(dto.DiscountPercentage, 0, 90),
                 Location = dto.Location,
                 Description = dto.Description,
+                FeaturesRaw = cleanFeatures is { Count: > 0 } ? string.Join(",", cleanFeatures) : null,
                 Image = imageUrl,
                 IsAvailable = true
             };
@@ -225,6 +232,12 @@ public class AdminService : IAdminService
                 car.Image = await _imageService.UploadImageAsync(carDto.Image);
             }
 
+            var cleanFeatures = carDto.Features?
+                .Where(f => !string.IsNullOrWhiteSpace(f))
+                .Select(f => f.Trim())
+                .Distinct()
+                .ToList();
+
             car.Brand = carDto.Brand;
             car.Model = carDto.Model;
             car.Year = carDto.Year;
@@ -236,6 +249,7 @@ public class AdminService : IAdminService
             car.DiscountPercentage = Math.Clamp(carDto.DiscountPercentage, 0, 90);
             car.Location = carDto.Location;
             car.Description = carDto.Description;
+            car.FeaturesRaw = cleanFeatures is { Count: > 0 } ? string.Join(",", cleanFeatures) : null;
 
             await _dbContext.SaveChangesAsync();
 

@@ -51,6 +51,8 @@ public class UpdateCarDto : IValidatableObject
     public string Description { get; set; } = string.Empty;
 
     public IFormFile? Image { get; set; }
+    
+    public List<string>? Features { get; set; }
 
     // Dynamic year validation and optional image file validation
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

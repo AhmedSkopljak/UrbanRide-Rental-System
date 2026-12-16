@@ -52,6 +52,8 @@ public class CreateCarDto : IValidatableObject
 
     [Required(ErrorMessage = "Vehicle image is required.")]
     public IFormFile Image { get; set; } = null!;
+    
+    public List<string>? Features { get; set; }
 
     // Dynamic year validation and image file validation (size and format)
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

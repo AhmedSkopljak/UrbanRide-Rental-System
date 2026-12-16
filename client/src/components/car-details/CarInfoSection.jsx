@@ -1,19 +1,12 @@
 ﻿import React from 'react';
 import { assets } from '../../assets/assets.js';
 
-const FEATURES = [
-    'GPS Navigation',
-    '360° Camera System',
-    'Bluetooth Connectivity',
-    'Air Conditioning & Climate Control',
-    'Full Insurance Coverage'
-];
-
 function CarInfoSection({ car }) {
     const carImage = car.image || car.imageUrl;
     const seats = car.seatingCapacity ?? car.seating_capacity;
     const fuel = car.fuelType || car.fuel_type;
     const isAvailable = car.isAvailable ?? car.isAvaliable ?? true;
+    const features = Array.isArray(car.features) ? car.features : [];
 
     const specs = [
         { icon: assets.users_icon, label: 'Capacity', text: `${seats} Seats` },
@@ -83,29 +76,31 @@ function CarInfoSection({ car }) {
                     </p>
                 </div>
 
-                <div className="space-y-4">
-                    <h2 className="text-xl font-semibold text-slate-950 tracking-tight">
-                        Features & Amenities
-                    </h2>
-                    <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {FEATURES.map((item) => (
-                            <li key={item} className="flex items-center text-slate-500 text-[14px]">
-                                <div className="flex items-center justify-center size-5 bg-indigo-50 rounded-md mr-3 border border-indigo-100/30 shrink-0">
-                                    <svg
-                                        className="w-3.5 h-3.5 text-indigo-600"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                        strokeWidth="3"
-                                    >
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                    </svg>
-                                </div>
-                                <span className="font-medium">{item}</span>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
+                {features.length > 0 && (
+                    <div className="space-y-4">
+                        <h2 className="text-xl font-semibold text-slate-950 tracking-tight">
+                            Features & Amenities
+                        </h2>
+                        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {features.map((item) => (
+                                <li key={item} className="flex items-center text-slate-500 text-[14px]">
+                                    <div className="flex items-center justify-center size-5 bg-indigo-50 rounded-md mr-3 border border-indigo-100/30 shrink-0">
+                                        <svg
+                                            className="w-3.5 h-3.5 text-indigo-600"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                            strokeWidth="3"
+                                        >
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                    </div>
+                                    <span className="font-medium">{item}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
             </div>
         </div>
     );

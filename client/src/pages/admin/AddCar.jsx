@@ -1,6 +1,6 @@
 ﻿import React, { useState } from 'react';
 import Title from "../../components/admin/Title.jsx";
-import CarFormFields from "../../components/CarFormFields.jsx";
+import TabbedCarForm from "../../components/TabbedCarForm.jsx";
 import { assets } from "../../assets/assets.js";
 import { useAppContext } from "../../context/AppContext.jsx";
 import { toast } from "react-hot-toast";
@@ -17,6 +17,7 @@ const INITIAL_CAR_STATE = {
     seatingCapacity: '',
     location: '',
     description: '',
+    features: [],
 };
 
 function AddCar() {
@@ -26,6 +27,7 @@ function AddCar() {
     const [isLoading, setIsLoading] = useState(false);
     const [errors, setErrors] = useState({});
     const [car, setCar] = useState(INITIAL_CAR_STATE);
+    const [activeTab, setActiveTab] = useState('general');
 
     const clearFieldError = (field) => {
         if (errors[field]) {
@@ -52,6 +54,7 @@ function AddCar() {
         const newErrors = {};
         const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
         const maxFileSize = 5 * 1024 * 1024;
+        const maxAllowedYear = new Date().getFullYear() + 1;
 
         if (!image) {
             newErrors.image = "Vehicle photo is required.";
@@ -76,8 +79,8 @@ function AddCar() {
         const yearNum = Number(car.year);
         if (!car.year) {
             newErrors.year = "Year is required.";
-        } else if (yearNum < 1990 || yearNum > 2027) {
-            newErrors.year = "Year must be between 1990 and 2027.";
+        } else if (yearNum < 1990 || yearNum > maxAllowedYear) {
+            newErrors.year = `Year must be between 1990 and ${maxAllowedYear}.`;
         }
 
         const priceNum = Number(car.pricePerDay);
@@ -105,6 +108,16 @@ function AddCar() {
         }
 
         setErrors(newErrors);
+
+        // Automatically switch to the first tab that has a validation error
+        const generalFields = ['image', 'brand', 'model', 'year', 'category', 'pricePerDay', 'discountPercentage'];
+        const specsFields = ['transmission', 'fuelType', 'seatingCapacity', 'location', 'description'];
+        if (generalFields.some(f => newErrors[f])) {
+            setActiveTab('general');
+        } else if (specsFields.some(f => newErrors[f])) {
+            setActiveTab('specs');
+        }
+
         return Object.keys(newErrors).length === 0;
     };
 
@@ -128,6 +141,10 @@ function AddCar() {
             formData.append('Location', car.location);
             formData.append('Description', car.description.trim());
 
+            (car.features || []).forEach((feature) => {
+                formData.append('Features', feature);
+            });
+
             const { data } = await axios.post('/api/Admin/add-car', formData, {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
@@ -138,6 +155,7 @@ function AddCar() {
                 setImage(null);
                 setErrors({});
                 setCar(INITIAL_CAR_STATE);
+                setActiveTab('general');
             } else {
                 toast.error(data.message || data.Message || "Failed to add car");
             }
@@ -159,59 +177,85 @@ function AddCar() {
         }
     };
 
+    const imageUploadSlot = (
+        <div>
+            <div className={`flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 rounded-xl border border-dashed transition-colors ${
+                errors.image
+                    ? 'border-rose-400 bg-rose-50/20'
+                    : 'border-slate-200 bg-slate-50/60'
+            }`}>
+                <label htmlFor="car-image" className="cursor-pointer shrink-0">
+                    <div className={`size-20 rounded-xl overflow-hidden border bg-white flex items-center justify-center transition-colors ${
+                        errors.image ? 'border-rose-300' : 'border-slate-200 hover:border-slate-300'
+                    }`}>
+                        <img
+                            src={image ? URL.createObjectURL(image) : assets.upload_icon}
+                            alt="car preview"
+                            className={image ? "w-full h-full object-cover" : "w-6 h-6 opacity-40"}
+                        />
+                    </div>
+                    <input
+                        type="file"
+                        id="car-image"
+                        accept="image/jpeg,image/png,image/webp"
+                        hidden
+                        onChange={(e) => handleImageChange(e.target.files[0])}
+                    />
+                </label>
+                <div>
+                    <p className="font-semibold text-slate-800">Upload vehicle photo</p>
+                    <p className="text-xs text-slate-400 mt-0.5">Recommended format: JPG, PNG or WEBP (Max 5MB)</p>
+                </div>
+            </div>
+            {errors.image && <p className="text-xs text-rose-500 font-medium mt-1.5">{errors.image}</p>}
+        </div>
+    );
+
     return (
-        <div className="px-6 py-10 md:px-12 flex-1 max-w-5xl mx-auto text-sm">
+        <div className="px-6 py-10 md:px-12 flex-1 max-w-3xl mx-auto text-sm">
             <Title
                 title={"Add New Car"}
                 subTitle={"Add a new car with custom specifications and pricing."}
             />
 
             <form onSubmit={onSubmitHandler} noValidate className="mt-8 bg-white border border-slate-100 rounded-2xl p-6 md:p-8 shadow-sm space-y-6">
-                {/* Image upload */}
-                <div>
-                    <div className={`flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 rounded-xl border border-dashed transition-colors ${
-                        errors.image
-                            ? 'border-rose-400 bg-rose-50/20'
-                            : 'border-slate-200 bg-slate-50/60'
-                    }`}>
-                        <label htmlFor="car-image" className="cursor-pointer shrink-0">
-                            <div className={`size-20 rounded-xl overflow-hidden border bg-white flex items-center justify-center transition-colors ${
-                                errors.image ? 'border-rose-300' : 'border-slate-200 hover:border-slate-300'
-                            }`}>
-                                <img
-                                    src={image ? URL.createObjectURL(image) : assets.upload_icon}
-                                    alt="car preview"
-                                    className={image ? "w-full h-full object-cover" : "w-6 h-6 opacity-40"}
-                                />
-                            </div>
-                            <input
-                                type="file"
-                                id="car-image"
-                                accept="image/jpeg,image/png,image/webp"
-                                hidden
-                                onChange={(e) => handleImageChange(e.target.files[0])}
-                            />
-                        </label>
-                        <div>
-                            <p className="font-semibold text-slate-800">Upload vehicle photo</p>
-                            <p className="text-xs text-slate-400 mt-0.5">Recommended format: JPG, PNG or WEBP (Max 5MB)</p>
-                        </div>
-                    </div>
-                    {errors.image && <p className="text-xs text-rose-500 font-medium mt-1.5">{errors.image}</p>}
-                </div>
-
-                <CarFormFields
+                <TabbedCarForm
                     car={car}
                     onChange={handleChange}
                     errors={errors}
                     currency={currency}
+                    activeTab={activeTab}
+                    setActiveTab={setActiveTab}
+                    imageSlot={imageUploadSlot}
                 />
 
-                <div className="pt-2">
+                {/* Footer Navigation / Submit */}
+                <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+                    <div className="flex items-center gap-2">
+                        {activeTab !== 'general' && (
+                            <button
+                                type="button"
+                                onClick={() => setActiveTab(activeTab === 'features' ? 'specs' : 'general')}
+                                className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 cursor-pointer transition-colors"
+                            >
+                                ← Previous
+                            </button>
+                        )}
+                        {activeTab !== 'features' && (
+                            <button
+                                type="button"
+                                onClick={() => setActiveTab(activeTab === 'general' ? 'specs' : 'features')}
+                                className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer transition-colors"
+                            >
+                                Next →
+                            </button>
+                        )}
+                    </div>
+
                     <button
                         type="submit"
                         disabled={isLoading}
-                        className="flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-xl font-semibold cursor-pointer shadow-sm hover:opacity-90 active:scale-[0.99] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="flex items-center gap-2 px-6 py-2.5 bg-primary text-white rounded-xl font-semibold cursor-pointer shadow-sm hover:opacity-90 active:scale-[0.99] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         <img src={assets.tick_icon} alt="" className="w-4 h-4 brightness-0 invert" />
                         {isLoading ? "Listing Car..." : "List Your Car"}
