@@ -109,7 +109,6 @@ function AddCar() {
 
         setErrors(newErrors);
 
-        // Automatically switch to the first tab that has a validation error
         const generalFields = ['image', 'brand', 'model', 'year', 'category', 'pricePerDay', 'discountPercentage'];
         const specsFields = ['transmission', 'fuelType', 'seatingCapacity', 'location', 'description'];
         if (generalFields.some(f => newErrors[f])) {
@@ -179,7 +178,7 @@ function AddCar() {
 
     const imageUploadSlot = (
         <div>
-            <div className={`flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 rounded-xl border border-dashed transition-colors ${
+            <div className={`flex flex-col sm:flex-row items-start sm:items-center gap-3.5 sm:gap-4 p-3.5 sm:p-4 rounded-xl border border-dashed transition-colors ${
                 errors.image
                     ? 'border-rose-400 bg-rose-50/20'
                     : 'border-slate-200 bg-slate-50/60'
@@ -212,13 +211,13 @@ function AddCar() {
     );
 
     return (
-        <div className="px-6 py-10 md:px-12 flex-1 max-w-3xl mx-auto text-sm">
+        <div className="px-4 sm:px-6 py-6 sm:py-10 md:px-12 flex-1 w-full max-w-3xl mx-auto text-sm">
             <Title
                 title={"Add New Car"}
                 subTitle={"Add a new car with custom specifications and pricing."}
             />
 
-            <form onSubmit={onSubmitHandler} noValidate className="mt-8 bg-white border border-slate-100 rounded-2xl p-6 md:p-8 shadow-sm space-y-6">
+            <form onSubmit={onSubmitHandler} noValidate className="mt-6 sm:mt-8 bg-white border border-slate-100 rounded-2xl p-4 sm:p-6 md:p-8 shadow-sm space-y-6">
                 <TabbedCarForm
                     car={car}
                     onChange={handleChange}
@@ -229,14 +228,14 @@ function AddCar() {
                     imageSlot={imageUploadSlot}
                 />
 
-                {/* Footer Navigation / Submit */}
-                <div className="flex items-center justify-between pt-4 border-t border-slate-100">
-                    <div className="flex items-center gap-2">
+                {/* Mobile-Friendly Footer Navigation / Submit */}
+                <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-slate-100">
+                    <div className="flex items-center gap-2 w-full sm:w-auto">
                         {activeTab !== 'general' && (
                             <button
                                 type="button"
                                 onClick={() => setActiveTab(activeTab === 'features' ? 'specs' : 'general')}
-                                className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 cursor-pointer transition-colors"
+                                className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 cursor-pointer transition-colors"
                             >
                                 ← Previous
                             </button>
@@ -245,7 +244,7 @@ function AddCar() {
                             <button
                                 type="button"
                                 onClick={() => setActiveTab(activeTab === 'general' ? 'specs' : 'features')}
-                                className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer transition-colors"
+                                className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer transition-colors"
                             >
                                 Next →
                             </button>
@@ -255,7 +254,7 @@ function AddCar() {
                     <button
                         type="submit"
                         disabled={isLoading}
-                        className="flex items-center gap-2 px-6 py-2.5 bg-primary text-white rounded-xl font-semibold cursor-pointer shadow-sm hover:opacity-90 active:scale-[0.99] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 sm:py-2.5 bg-primary text-white rounded-xl font-semibold cursor-pointer shadow-sm hover:opacity-90 active:scale-[0.99] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         <img src={assets.tick_icon} alt="" className="w-4 h-4 brightness-0 invert" />
                         {isLoading ? "Listing Car..." : "List Your Car"}
