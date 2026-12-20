@@ -24,14 +24,12 @@ function BookingTermsModal({
                            }) {
     const [acceptedTerms, setAcceptedTerms] = useState(false);
 
-    // Reset the checkbox every time the modal opens
     useEffect(() => {
         if (isOpen) {
             setAcceptedTerms(false);
         }
     }, [isOpen]);
 
-    // Close on ESC key (unless submission is in progress)
     useEffect(() => {
         if (!isOpen) return;
         const handleKeyDown = (e) => {
@@ -67,19 +65,19 @@ function BookingTermsModal({
     return (
         <div
             onClick={() => !isSubmitting && onClose()}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4"
         >
             <div
                 onClick={(e) => e.stopPropagation()}
-                className="bg-white border border-slate-200/80 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden"
+                className="bg-white border border-slate-200/80 rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden"
             >
                 {/* Header */}
                 <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
                     <div>
-                        <p className="text-[11px] font-bold uppercase tracking-widest text-primary">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
                             Final Review
                         </p>
-                        <h3 className="text-lg font-bold text-slate-950 tracking-tight">
+                        <h3 className="text-base font-bold text-slate-900 tracking-tight">
                             Booking Summary & Terms
                         </h3>
                     </div>
@@ -95,29 +93,30 @@ function BookingTermsModal({
                 </div>
 
                 {/* Scrollable Body */}
-                <div className="p-6 overflow-y-auto space-y-5 text-sm">
+                <div className="p-5 sm:p-6 overflow-y-auto space-y-5 text-sm">
                     {/* Vehicle and date summary */}
                     <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 space-y-3">
                         <div className="flex items-center gap-3.5">
                             <img
                                 src={car.image || car.imageUrl}
                                 alt={`${car.brand} ${car.model}`}
+                                decoding="async"
                                 className="w-16 h-12 rounded-lg object-cover border border-slate-200 bg-white shrink-0"
                             />
                             <div className="min-w-0 flex-1">
-                                <p className="font-bold text-slate-950 truncate">
+                                <p className="font-semibold text-slate-900 truncate">
                                     {car.brand} {car.model}
                                 </p>
                                 <p className="text-xs text-slate-500">
-                                    {car.category} • {car.transmission} • Pickup in{' '}
+                                    {car.category} · {car.transmission} · Pickup in{' '}
                                     <span className="font-semibold text-slate-800">{car.location}</span>
                                 </p>
                             </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-200/70 text-xs">
-                            <div className="bg-white rounded-lg p-2.5 border border-slate-100">
-                                <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            <div className="bg-white rounded-lg p-2.5 border border-slate-200/70">
+                                <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                                     Pickup Date
                                 </span>
                                 <span className="font-semibold text-slate-900 mt-0.5 block">
@@ -125,8 +124,8 @@ function BookingTermsModal({
                                 </span>
                             </div>
 
-                            <div className="bg-white rounded-lg p-2.5 border border-slate-100">
-                                <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            <div className="bg-white rounded-lg p-2.5 border border-slate-200/70">
+                                <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                                     Return Date
                                 </span>
                                 <span className="font-semibold text-slate-900 mt-0.5 block">
@@ -147,22 +146,22 @@ function BookingTermsModal({
                                     </span>
                                 )}
                             </span>
-                            <span className="text-base font-extrabold text-slate-950">
+                            <span className="text-base font-bold text-slate-900">
                                 {currency}{rentalSummary.finalTotal.toFixed(2)}
                             </span>
                         </div>
                     </div>
 
                     {/* Rental terms */}
-                    <div className="space-y-2.5">
-                        <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    <div className="space-y-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                             Rental Terms & Conditions
                         </p>
 
                         <div className="divide-y divide-slate-100 border border-slate-200/80 rounded-xl bg-white">
                             {termsList.map((item) => (
                                 <div key={item.title} className="p-3.5 space-y-1">
-                                    <p className="text-xs font-bold text-slate-900 flex items-center gap-2">
+                                    <p className="text-xs font-semibold text-slate-900 flex items-center gap-2">
                                         <span className="size-1.5 rounded-full bg-primary shrink-0" />
                                         {item.title}
                                     </p>
@@ -175,27 +174,33 @@ function BookingTermsModal({
                     </div>
 
                     {/* Agreement checkbox */}
-                    <label className="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200/90 bg-slate-50/50 hover:bg-slate-50 cursor-pointer select-none transition-colors">
+                    <label
+                        className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer select-none transition-colors ${
+                            acceptedTerms
+                                ? 'border-primary/40 bg-primary/5'
+                                : 'border-slate-200/80 bg-slate-50/60 hover:bg-slate-50'
+                        }`}
+                    >
                         <input
                             type="checkbox"
                             checked={acceptedTerms}
                             onChange={(e) => setAcceptedTerms(e.target.checked)}
-                            className="mt-0.5 size-4 rounded border-slate-300 accent-slate-950 cursor-pointer shrink-0"
+                            className="mt-0.5 size-4 rounded border-slate-300 accent-primary cursor-pointer shrink-0"
                         />
-                        <span className="text-xs text-slate-700 leading-relaxed font-medium">
+                        <span className="text-xs text-slate-700 leading-relaxed">
                             I confirm the pickup/return dates in{' '}
-                            <strong className="text-slate-950">{car.location}</strong> and agree to the UrbanRide Rental Terms & Cancellation Policy.
+                            <strong className="text-slate-900">{car.location}</strong> and agree to the UrbanRide Rental Terms & Cancellation Policy.
                         </span>
                     </label>
                 </div>
 
                 {/* Footer buttons */}
-                <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/60 flex items-center justify-end gap-3 shrink-0">
+                <div className="px-6 py-3.5 border-t border-slate-100 bg-slate-50/60 flex items-center justify-end gap-2.5 shrink-0">
                     <button
                         type="button"
                         disabled={isSubmitting}
                         onClick={onClose}
-                        className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+                        className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer disabled:opacity-50"
                     >
                         Go Back
                     </button>
@@ -204,7 +209,7 @@ function BookingTermsModal({
                         type="button"
                         disabled={!acceptedTerms || isSubmitting}
                         onClick={onConfirm}
-                        className="px-5 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-900 text-white text-xs font-bold tracking-wide shadow-sm transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                        className="px-5 py-2 rounded-xl bg-primary hover:bg-primary-dull text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                     >
                         {isSubmitting ? 'Confirming Booking...' : 'Accept & Confirm Booking'}
                     </button>

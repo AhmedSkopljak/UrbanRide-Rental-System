@@ -5,28 +5,31 @@ function NavbarAdmin() {
     const { user, logout } = useAppContext();
 
     return (
-        <div className="flex items-center justify-between px-6 md:px-10 py-3.5 bg-white border-b border-slate-100 sticky top-0 z-50">
-            <div className="flex items-center gap-3 select-none">
-                <img src={'/logo.svg'} alt="UrbanRide Logo" className="h-7 w-auto" />
-                <h1 className="text-xl font-bold tracking-tight text-slate-950 font-sans">
-                    Urban<span className="text-indigo-600">Ride</span>
-                </h1>
+        <header className="h-14 flex items-center justify-between px-4 sm:px-6 md:px-8 bg-white border-b border-slate-200/80 sticky top-0 z-50">
+            <div className="flex items-center gap-2.5 select-none">
+                <img src="/logo.svg" alt="UrbanRide" className="h-6 w-auto" />
+                <span className="text-lg font-extrabold tracking-tight text-slate-900">
+                    Urban<span className="text-primary">Ride</span>
+                </span>
+                <span className="hidden sm:inline-block ml-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                    Admin
+                </span>
             </div>
 
-            {/* Welcome text and logout button */}
-            <div className="flex items-center gap-4">
-                <p className="hidden sm:block text-xs md:text-sm font-medium text-slate-500">
-                    Welcome back, <span className="font-semibold text-slate-900">{user?.name}</span>
+            <div className="flex items-center gap-3 sm:gap-4">
+                <p className="hidden sm:block text-xs font-medium text-slate-500">
+                    Signed in as <span className="font-semibold text-slate-900">{user?.name || 'Admin'}</span>
                 </p>
 
                 <button
+                    type="button"
                     onClick={logout}
-                    className="cursor-pointer px-4 py-1.5 text-xs md:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-full shadow-sm transition-all duration-200"
+                    className="cursor-pointer px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-rose-600 bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 rounded-lg transition-colors"
                 >
                     Logout
                 </button>
             </div>
-        </div>
+        </header>
     );
 }
 

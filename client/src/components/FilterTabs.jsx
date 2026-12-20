@@ -1,19 +1,11 @@
 ﻿import React from 'react';
 
-/**
- * Universal segmented filter bar with optional item counters.
- *
- * @param {Array<{ key: string, label: string, count?: number }>} tabs
- * @param {string} activeTab
- * @param {(key: string) => void} onTabChange
- * @param {string} [className]
- */
 function FilterTabs({ tabs = [], activeTab, onTabChange, className = '' }) {
     if (!tabs.length) return null;
 
     return (
         <div className={`flex items-center overflow-x-auto pb-1 ${className}`}>
-            <div className="inline-flex items-center p-1 bg-slate-100/80 border border-slate-200/60 rounded-xl gap-1">
+            <div className="inline-flex items-center p-1 bg-slate-100 border border-slate-200/80 rounded-xl gap-1">
                 {tabs.map((tab) => {
                     const isActive = activeTab === tab.key;
                     const hasCount = tab.count !== undefined && tab.count !== null;
@@ -23,10 +15,10 @@ function FilterTabs({ tabs = [], activeTab, onTabChange, className = '' }) {
                             key={tab.key}
                             type="button"
                             onClick={() => onTabChange(tab.key)}
-                            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer ${
+                            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                                 isActive
-                                    ? 'bg-white text-slate-900 shadow-sm'
-                                    : 'text-slate-500 hover:text-slate-800'
+                                    ? 'bg-white text-slate-900 border border-slate-200/70'
+                                    : 'text-slate-500 hover:text-slate-800 border border-transparent'
                             }`}
                         >
                             <span>{tab.label}</span>
@@ -34,7 +26,7 @@ function FilterTabs({ tabs = [], activeTab, onTabChange, className = '' }) {
                                 <span
                                     className={`px-1.5 py-0.5 rounded-md text-[11px] font-bold transition-colors ${
                                         isActive
-                                            ? 'bg-slate-900 text-white'
+                                            ? 'bg-primary text-white'
                                             : 'bg-slate-200/70 text-slate-600'
                                     }`}
                                 >

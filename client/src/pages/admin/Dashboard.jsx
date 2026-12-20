@@ -13,11 +13,11 @@ const STATUS_MAP = {
 };
 
 const STATUS_STYLES = {
-    Pending: 'bg-amber-50 text-amber-700 border-amber-100/60',
-    Confirmed: 'bg-emerald-50 text-emerald-700 border-emerald-100/60',
-    Cancelled: 'bg-rose-50 text-rose-700 border-rose-100/60',
-    Completed: 'bg-indigo-50 text-indigo-700 border-indigo-100/60',
-    NoShow: 'bg-slate-100 text-slate-700 border-slate-200/80'
+    Pending: 'bg-amber-50 text-amber-700 border-amber-200/70',
+    Confirmed: 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
+    Cancelled: 'bg-rose-50 text-rose-700 border-rose-200/70',
+    Completed: 'bg-indigo-50 text-indigo-700 border-indigo-200/70',
+    NoShow: 'bg-slate-100 text-slate-600 border-slate-200'
 };
 
 const getStatusLabel = (status) => {
@@ -32,6 +32,7 @@ const getStatusLabel = (status) => {
 function Dashboard() {
     const { axios, isAdmin, currency } = useAppContext();
 
+    const [loading, setLoading] = useState(true);
     const [data, setData] = useState({
         totalCars: 0,
         totalReservations: 0,
@@ -66,6 +67,7 @@ function Dashboard() {
 
     const fetchDashboardData = async () => {
         try {
+            setLoading(true);
             const { data: response } = await axios.get('/api/Admin/dashboard');
 
             if (response.success || response.Success) {
@@ -84,6 +86,8 @@ function Dashboard() {
         } catch (error) {
             console.error(error);
             toast.error(error.response?.data?.message || "Error fetching dashboard data");
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -94,43 +98,49 @@ function Dashboard() {
     }, [isAdmin]);
 
     return (
-        <div className="px-6 py-10 md:px-12 flex-1 max-w-7xl mx-auto text-sm">
+        <div className="px-4 sm:px-6 md:px-10 py-8 md:py-10 flex-1 max-w-7xl mx-auto text-sm">
             <Title
-                title={"Admin Dashboard"}
-                subTitle={"Manage your vehicles, track reservations, and view insights"}
+                title="Admin Dashboard"
+                subTitle="Manage your vehicles, track reservations, and view insights"
             />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 my-8">
-                {dashboardCards.map((card, index) => (
+            {/* KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 my-7">
+                {dashboardCards.map((card) => (
                     <div
-                        key={index}
-                        className="flex items-center justify-between p-5 bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow duration-300"
+                        key={card.title}
+                        className="flex items-center justify-between p-5 bg-white rounded-xl border border-slate-200/80"
                     >
                         <div>
-                            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                            <p className="text-xs font-medium text-slate-500">
                                 {card.title}
                             </p>
                             <p className="text-2xl font-bold text-slate-900 mt-1 tracking-tight">
-                                {card.value}
+                                {loading ? '—' : card.value}
                             </p>
                         </div>
-                        <div className="flex items-center justify-center size-11 rounded-xl bg-slate-50 border border-slate-100/80 shrink-0">
-                            <img src={card.icon} className="w-5 h-5 opacity-80" alt={card.title} />
+                        <div className="flex items-center justify-center size-10 rounded-lg bg-slate-50 shrink-0">
+                            <img src={card.icon} className="w-5 h-5 opacity-80" alt="" />
                         </div>
                     </div>
                 ))}
             </div>
 
-            <div className="flex flex-wrap lg:flex-nowrap items-start gap-8 mb-8 w-full">
-                <div className="p-6 bg-white border border-slate-100 rounded-2xl shadow-sm w-full lg:max-w-2xl">
-                    <div className="border-b border-slate-100 pb-4 mb-4">
-                        <h1 className="text-base font-semibold text-slate-900 tracking-tight">Recent Bookings</h1>
-                        <p className="text-xs text-slate-400 font-medium mt-0.5">Latest customer bookings and status</p>
+            {/* Recent Bookings + Monthly Revenue */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                <div className="lg:col-span-2 p-5 sm:p-6 bg-white border border-slate-200/80 rounded-xl">
+                    <div className="border-b border-slate-100 pb-3.5 mb-2">
+                        <h2 className="text-base font-semibold text-slate-900 tracking-tight">Recent Bookings</h2>
+                        <p className="text-xs text-slate-400 mt-0.5">Latest customer bookings and status</p>
                     </div>
 
-                    <div className="divide-y divide-slate-50">
-                        {data.recentReservations.length === 0 ? (
-                            <p className="py-6 text-center text-xs text-slate-400">
+                    <div className="divide-y divide-slate-100">
+                        {loading ? (
+                            <p className="py-8 text-center text-xs text-slate-400">
+                                Loading recent bookings...
+                            </p>
+                        ) : data.recentReservations.length === 0 ? (
+                            <p className="py-8 text-center text-xs text-slate-400">
                                 No bookings yet.
                             </p>
                         ) : (
@@ -138,27 +148,22 @@ function Dashboard() {
                                 const statusLabel = getStatusLabel(reservation.status);
 
                                 return (
-                                    <div key={reservation.id || index} className="py-3.5 first:pt-1 last:pb-1 flex items-center justify-between gap-4">
-                                        <div className="flex items-center gap-3.5">
-                                            <div className="hidden sm:flex items-center justify-center size-10 rounded-xl bg-slate-50 border border-slate-100/60 shrink-0">
-                                                <img src={assets.listIconColored} className="h-4 w-4 opacity-70" alt="" />
-                                            </div>
-                                            <div>
-                                                <p className="font-semibold text-slate-800 tracking-tight">
-                                                    {reservation.car?.brand} {reservation.car?.model}
-                                                </p>
-                                                <p className="text-xs text-slate-400 font-medium mt-0.5">
-                                                    {reservation.user?.name ? `${reservation.user.name} • ` : ''}
-                                                    {reservation.createdAt?.split('T')[0]}
-                                                </p>
-                                            </div>
+                                    <div key={reservation.id || index} className="py-3.5 flex items-center justify-between gap-4">
+                                        <div className="min-w-0">
+                                            <p className="font-semibold text-slate-900 truncate">
+                                                {reservation.car?.brand} {reservation.car?.model}
+                                            </p>
+                                            <p className="text-xs text-slate-500 mt-0.5 truncate">
+                                                {reservation.user?.name ? `${reservation.user.name} · ` : ''}
+                                                {reservation.createdAt?.split('T')[0]}
+                                            </p>
                                         </div>
 
-                                        <div className="flex items-center gap-3 text-right">
+                                        <div className="flex items-center gap-3 shrink-0">
                                             <span className="font-semibold text-slate-900">
                                                 {currency}{reservation.price}
                                             </span>
-                                            <span className={`px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-md border ${STATUS_STYLES[statusLabel]}`}>
+                                            <span className={`px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded border ${STATUS_STYLES[statusLabel]}`}>
                                                 {statusLabel === 'NoShow' ? 'No-Show' : statusLabel}
                                             </span>
                                         </div>
@@ -169,16 +174,16 @@ function Dashboard() {
                     </div>
                 </div>
 
-                <div className="p-6 bg-white border border-slate-100 rounded-2xl shadow-sm w-full lg:w-80 shrink-0">
-                    <div className="border-b border-slate-100 pb-4">
-                        <h1 className="text-base font-semibold text-slate-900 tracking-tight">Monthly Revenue</h1>
-                        <p className="text-xs text-slate-400 font-medium mt-0.5">Revenue for current month</p>
+                <div className="lg:col-span-1 p-5 sm:p-6 bg-white border border-slate-200/80 rounded-xl">
+                    <div className="border-b border-slate-100 pb-3.5">
+                        <h2 className="text-base font-semibold text-slate-900 tracking-tight">Monthly Revenue</h2>
+                        <p className="text-xs text-slate-400 mt-0.5">Revenue for current month</p>
                     </div>
-                    <div className="pt-6 pb-2">
-                        <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Total Earned</p>
-                        <h2 className="text-3xl font-extrabold text-slate-950 mt-1 tracking-tight">
-                            {currency}{data.monthlyRevenue}
-                        </h2>
+                    <div className="pt-5 pb-1">
+                        <p className="text-xs font-medium text-slate-500">Total Earned</p>
+                        <p className="text-3xl font-bold text-slate-950 mt-1 tracking-tight">
+                            {loading ? '—' : `${currency}${data.monthlyRevenue}`}
+                        </p>
                     </div>
                 </div>
             </div>

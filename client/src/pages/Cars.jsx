@@ -108,7 +108,6 @@ function Cars() {
         }
     }, [pickupLocation, pickupDate, returnDate, cars]);
 
-    // Dynamic price bounds (Min and Max) from the loaded fleet
     const priceBounds = useMemo(() => {
         if (!baseCars.length) return { min: 0, max: 500 };
         const prices = baseCars.map((c) => getCarPricing(c).effectiveDailyPrice);
@@ -210,6 +209,13 @@ function Cars() {
                     const ratingB = Number(b.averageRating ?? b.AverageRating ?? 0);
                     return ratingB - ratingA;
                 }
+                case 'year-desc':
+                    return Number(b.year ?? 0) - Number(a.year ?? 0);
+                case 'year-asc':
+                    return Number(a.year ?? 0) - Number(b.year ?? 0);
+                case 'seats-desc':
+                    return Number(b.seatingCapacity ?? b.seating_capacity ?? 0) -
+                        Number(a.seatingCapacity ?? a.seating_capacity ?? 0);
                 default:
                     return 0;
             }
@@ -232,7 +238,7 @@ function Cars() {
     return (
         <div className="bg-white min-h-screen">
             {/* Top Header */}
-            <div className="flex flex-col items-center pt-16 sm:pt-20 pb-20 sm:pb-24 bg-gradient-to-b from-slate-50 to-slate-50/40 border-b border-slate-100 px-4 sm:px-6 md:px-16 lg:px-24 text-center">
+            <div className="flex flex-col items-center pt-16 sm:pt-20 pb-20 sm:pb-24 bg-slate-50/70 border-b border-slate-100 px-4 sm:px-6 md:px-16 lg:px-24 text-center">
                 <Title
                     title={"Available Cars"}
                     subTitle={"Browse our selection of premium vehicles available for your next adventure"}
@@ -240,7 +246,7 @@ function Cars() {
             </div>
 
             {/* Search bar + Filter Panel */}
-            <div className="px-4 sm:px-6 md:px-16 lg:px-24 xl:px-32 max-w-7xl mx-auto -mt-7">
+            <div className="px-4 sm:px-6 md:px-16 lg:px-24 xl:px-32 max-w-7xl mx-auto -mt-6">
                 <CarsSearchBar
                     input={input}
                     onInputChange={handleSearchInputChange}
@@ -289,7 +295,7 @@ function Cars() {
                         Checking available vehicles...
                     </div>
                 ) : displayedCars.length === 0 ? (
-                    <div className="py-20 px-4 text-center bg-slate-50/60 border border-slate-100 rounded-3xl">
+                    <div className="py-16 px-4 text-center bg-slate-50/70 border border-slate-200/80 rounded-xl">
                         <p className="text-base font-semibold text-slate-800">No vehicles found</p>
                         <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
                             We couldn't find any cars matching your current filters or selected dates.
@@ -297,7 +303,7 @@ function Cars() {
                         {hasAnyFilterOrSearch && (
                             <button
                                 onClick={clearAll}
-                                className="mt-5 px-5 py-2.5 bg-primary hover:bg-primary-dull text-white text-xs font-semibold rounded-xl shadow-sm transition-colors cursor-pointer"
+                                className="mt-5 px-5 py-2.5 bg-primary hover:bg-primary-dull text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                             >
                                 Show all available cars
                             </button>
@@ -305,11 +311,9 @@ function Cars() {
                     </div>
                 ) : (
                     <>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-7">
                             {paginatedCars.map((car) => (
-                                <div key={car.id ?? car._id}>
-                                    <CarCard car={car} />
-                                </div>
+                                <CarCard key={car.id ?? car._id} car={car} />
                             ))}
                         </div>
 

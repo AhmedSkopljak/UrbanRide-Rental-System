@@ -38,7 +38,7 @@ public class CreateCarDto : IValidatableObject
     [Required(ErrorMessage = "Daily price is required.")]
     [Range(1, 10000, ErrorMessage = "Daily price must be between 1 and 10,000.")]
     public decimal PricePerDay { get; set; }
-    
+
     [Range(0, 90, ErrorMessage = "Discount percentage must be between 0 and 90.")]
     public int DiscountPercentage { get; set; } = 0;
 
@@ -52,7 +52,9 @@ public class CreateCarDto : IValidatableObject
 
     [Required(ErrorMessage = "Vehicle image is required.")]
     public IFormFile Image { get; set; } = null!;
-    
+
+    public List<IFormFile>? GalleryImages { get; set; }
+
     public List<string>? Features { get; set; }
 
     // Dynamic year validation and image file validation (size and format)
@@ -66,9 +68,11 @@ public class CreateCarDto : IValidatableObject
                 new[] { nameof(Year) });
         }
 
+        const long maxFileSize = 5 * 1024 * 1024; // 5 MB
+        var allowedContentTypes = new[] { "image/jpeg", "image/jpg", "image/png", "image/webp" };
+
         if (Image != null)
         {
-            const long maxFileSize = 5 * 1024 * 1024; // 5 MB
             if (Image.Length == 0)
             {
                 yield return new ValidationResult("Uploaded image cannot be empty.", new[] { nameof(Image) });
@@ -78,10 +82,38 @@ public class CreateCarDto : IValidatableObject
                 yield return new ValidationResult("Image size cannot exceed 5MB.", new[] { nameof(Image) });
             }
 
-            var allowedContentTypes = new[] { "image/jpeg", "image/jpg", "image/png", "image/webp" };
             if (!allowedContentTypes.Contains(Image.ContentType.ToLowerInvariant()))
             {
                 yield return new ValidationResult("Only JPG, PNG, and WEBP image formats are allowed.", new[] { nameof(Image) });
+            }
+        }
+
+        if (GalleryImages != null && GalleryImages.Count > 0)
+        {
+            if (GalleryImages.Count > 4)
+            {
+                yield return new ValidationResult(
+                    "You can upload up to 4 additional gallery images.",
+                    new[] { nameof(GalleryImages) });
+            }
+
+            foreach (var file in GalleryImages)
+            {
+                if (file == null || file.Length == 0) continue;
+
+                if (file.Length > maxFileSize)
+                {
+                    yield return new ValidationResult(
+                        $"Gallery image '{file.FileName}' exceeds the 5MB limit.",
+                        new[] { nameof(GalleryImages) });
+                }
+
+                if (!allowedContentTypes.Contains(file.ContentType.ToLowerInvariant()))
+                {
+                    yield return new ValidationResult(
+                        $"Gallery image '{file.FileName}' must be JPG, PNG, or WEBP.",
+                        new[] { nameof(GalleryImages) });
+                }
             }
         }
     }

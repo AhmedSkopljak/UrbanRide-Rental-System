@@ -24,16 +24,17 @@ function CarDetails() {
     if (!car) return <Loader />;
 
     return (
-        <div className="px-6 md:px-16 lg:px-24 xl:px-32 py-8 max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-14 items-start">
+        <div className="px-4 sm:px-6 md:px-16 lg:px-24 xl:px-32 py-8 max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12 items-start">
                 <div className="lg:col-span-2 space-y-10">
                     <div className="relative">
                         <button
+                            type="button"
                             onClick={() => navigate('/cars')}
-                            className="group absolute top-4 left-4 z-10 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/85 backdrop-blur-md border border-white/60 text-slate-900 hover:bg-white shadow-sm transition-all duration-200 cursor-pointer text-xs font-semibold"
+                            className="group absolute top-3.5 left-3.5 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/95 border border-slate-200/80 text-slate-900 hover:bg-white transition-colors cursor-pointer text-xs font-semibold"
                         >
                             <svg
-                                className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-0.5"
+                                className="w-3.5 h-3.5 transition-transform duration-150 group-hover:-translate-x-0.5"
                                 fill="none"
                                 viewBox="0 0 24 24"
                                 stroke="currentColor"

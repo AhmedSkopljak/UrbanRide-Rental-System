@@ -22,7 +22,7 @@ function Pagination({
     // Generates page numbers with "..." when there are many pages (e.g. 1 ... 4 5 6 ... 10)
     const getPageNumbers = () => {
         const pages = [];
-        const delta = 1; // number of pages to display to the left and right of the current page
+        const delta = 1;
 
         for (let i = 1; i <= totalPages; i++) {
             if (
@@ -42,42 +42,49 @@ function Pagination({
     const endItem = Math.min(currentPage * itemsPerPage, totalItems);
 
     return (
-        <div className="mt-10 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
-            {/* Info text: Showing 1-5 of 24 */}
-            <p className="text-xs font-medium text-slate-400">
-                Showing <span className="font-semibold text-slate-700">{startItem}</span>–
-                <span className="font-semibold text-slate-700">{endItem}</span> of{' '}
-                <span className="font-semibold text-slate-700">{totalItems}</span>
+        <nav
+            aria-label="Pagination"
+            className="mt-8 pt-5 border-t border-slate-200/70 flex flex-col sm:flex-row items-center justify-between gap-4"
+        >
+            {/* Info text */}
+            <p className="text-xs text-slate-500">
+                Showing <span className="font-medium text-slate-800">{startItem}–{endItem}</span> of{' '}
+                <span className="font-medium text-slate-800">{totalItems}</span>
             </p>
 
-            {/* Navigation buttons */}
-            <div className="flex items-center gap-1.5">
+            {/* Navigation controls */}
+            <div className="flex items-center gap-1">
                 <button
                     type="button"
                     onClick={() => handlePageChange(currentPage - 1)}
                     disabled={currentPage === 1}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                    aria-label="Previous page"
+                    className="h-8 px-2.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors cursor-pointer flex items-center gap-1"
                 >
-                    ← Prev
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                    <span className="hidden sm:inline">Prev</span>
                 </button>
 
                 {getPageNumbers().map((page, idx) =>
                     page === '...' ? (
                         <span
                             key={`dots-${idx}`}
-                            className="px-2 py-1 text-xs font-semibold text-slate-400 select-none"
+                            className="w-8 h-8 flex items-center justify-center text-xs text-slate-400 select-none"
                         >
-                            ...
+                            …
                         </span>
                     ) : (
                         <button
                             key={page}
                             type="button"
                             onClick={() => handlePageChange(page)}
-                            className={`min-w-8 h-8 px-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                            aria-current={currentPage === page ? 'page' : undefined}
+                            className={`min-w-8 h-8 px-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                                 currentPage === page
-                                    ? 'bg-slate-950 text-white shadow-xs'
-                                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                                    ? 'bg-slate-900 text-white'
+                                    : 'text-slate-600 hover:bg-slate-100'
                             }`}
                         >
                             {page}
@@ -89,12 +96,16 @@ function Pagination({
                     type="button"
                     onClick={() => handlePageChange(currentPage + 1)}
                     disabled={currentPage === totalPages}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                    aria-label="Next page"
+                    className="h-8 px-2.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors cursor-pointer flex items-center gap-1"
                 >
-                    Next →
+                    <span className="hidden sm:inline">Next</span>
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
                 </button>
             </div>
-        </div>
+        </nav>
     );
 }
 

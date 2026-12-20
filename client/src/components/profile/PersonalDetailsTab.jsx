@@ -72,67 +72,79 @@ function PersonalDetailsTab() {
         <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-5 text-sm">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Full Name *</label>
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        Full Name *
+                    </label>
                     <input
                         type="text"
                         required
                         value={form.name}
                         onChange={updateField('name')}
-                        className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800"
+                        className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800 transition-colors"
                     />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Phone Number *</label>
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        Phone Number *
+                    </label>
                     <input
                         type="tel"
                         placeholder="+387 61 123 456"
                         value={form.phoneNumber}
                         onChange={updateField('phoneNumber')}
-                        className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800"
+                        className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800 transition-colors"
                     />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Date of Birth *</label>
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        Date of Birth *
+                    </label>
                     <input
                         type="date"
                         value={form.dateOfBirth}
                         onChange={updateField('dateOfBirth')}
-                        className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800"
+                        className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800 transition-colors"
                     />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Country</label>
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        Country
+                    </label>
                     <input
                         type="text"
                         placeholder="Bosnia and Herzegovina"
                         value={form.country}
                         onChange={updateField('country')}
-                        className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800"
+                        className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800 transition-colors"
                     />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-500">City</label>
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        City
+                    </label>
                     <input
                         type="text"
                         placeholder="Sarajevo"
                         value={form.city}
                         onChange={updateField('city')}
-                        className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800"
+                        className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800 transition-colors"
                     />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Street Address</label>
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        Street Address
+                    </label>
                     <input
                         type="text"
                         placeholder="Zmaja od Bosne 12"
                         value={form.address}
                         onChange={updateField('address')}
-                        className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800"
+                        className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800 transition-colors"
                     />
                 </div>
             </div>
@@ -141,7 +153,7 @@ function PersonalDetailsTab() {
                 <button
                     type="submit"
                     disabled={saving}
-                    className="px-6 py-2.5 bg-slate-950 hover:bg-slate-800 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+                    className="px-6 py-2.5 bg-primary hover:bg-primary-dull text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                 >
                     {saving ? 'Saving...' : 'Save Personal Details'}
                 </button>

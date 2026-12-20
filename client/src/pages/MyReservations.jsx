@@ -1,6 +1,7 @@
 ﻿import React, { useEffect, useMemo, useState } from 'react';
 import { assets } from "../assets/assets.js";
 import Title from "../components/Title.jsx";
+import FilterTabs from "../components/FilterTabs.jsx";
 import Pagination from "../components/Pagination.jsx";
 import { useAppContext } from "../context/AppContext.jsx";
 import { useNavigate } from "react-router-dom";
@@ -36,14 +37,14 @@ const isWithin24HoursOfPickup = (pickupDateStr) => {
     return hoursRemaining <= 24;
 };
 
-const FILTER_TABS = [
+const BASE_FILTER_TABS = [
     { key: 'all', label: 'All' },
     { key: 'active', label: 'Active' },
     { key: 'completed', label: 'Completed' },
     { key: 'cancelled', label: 'Cancelled' },
 ];
 
-const ITEMS_PER_PAGE = 5;
+const ITEMS_PER_PAGE = 6;
 
 function MyReservations() {
     const { axios, currency, token, setShowLogin } = useAppContext();
@@ -90,6 +91,20 @@ function MyReservations() {
         setCurrentPage(1);
     }, [activeFilter]);
 
+    const filterTabs = useMemo(() => {
+        return BASE_FILTER_TABS.map((tab) => {
+            const count = reservations.filter((r) => {
+                const st = normalizeStatus(r.status).toLowerCase();
+                if (tab.key === 'active') return st === 'pending' || st === 'confirmed';
+                if (tab.key === 'completed') return st === 'completed';
+                if (tab.key === 'cancelled') return st === 'cancelled' || st === 'noshow';
+                return true;
+            }).length;
+
+            return { ...tab, count };
+        });
+    }, [reservations]);
+
     const filteredReservations = useMemo(() => {
         return reservations.filter((res) => {
             const st = normalizeStatus(res.status).toLowerCase();
@@ -135,113 +150,96 @@ function MyReservations() {
         const normalized = normalizeStatus(status).toLowerCase();
         switch (normalized) {
             case 'confirmed':
-                return 'bg-emerald-50 text-emerald-700 border-emerald-100';
+                return 'bg-emerald-50 text-emerald-700 border-emerald-200/70';
             case 'pending':
-                return 'bg-amber-50 text-amber-700 border-amber-100';
+                return 'bg-amber-50 text-amber-700 border-amber-200/70';
             case 'completed':
-                return 'bg-indigo-50 text-indigo-700 border-indigo-100';
+                return 'bg-indigo-50 text-indigo-700 border-indigo-200/70';
             case 'noshow':
-                return 'bg-slate-100 text-slate-700 border-slate-200';
+                return 'bg-slate-100 text-slate-600 border-slate-200';
             case 'cancelled':
             default:
-                return 'bg-rose-50 text-rose-700 border-rose-100';
+                return 'bg-rose-50 text-rose-700 border-rose-200/70';
         }
     };
 
     return (
-        <div className="px-6 md:px-16 lg:px-24 xl:px-32 py-16 max-w-7xl mx-auto text-sm min-h-[75vh]">
+        <div className="px-4 sm:px-6 md:px-16 lg:px-24 xl:px-32 py-12 md:py-16 max-w-6xl mx-auto text-sm min-h-[75vh]">
             <Title
                 title={"My Reservations"}
-                subTitle={"Your upcoming trips, booking statuses, and vehicle details."}
+                subTitle={"Track your upcoming trips, booking status, and rental history."}
                 align={"left"}
             />
 
             {!token ? (
-                <div className="mt-12 p-10 bg-slate-50/70 border border-slate-100 rounded-2xl text-center space-y-4">
-                    <p className="text-base font-semibold text-slate-800">
-                        Please log in to view your reservations
-                    </p>
-                    <p className="text-xs text-slate-400 max-w-md mx-auto">
-                        Sign in to your account to track active rentals, check pickup details, or manage upcoming trips.
-                    </p>
+                <div className="mt-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6 p-6 sm:p-8 bg-white border border-slate-200/80 rounded-2xl">
+                    <div className="flex items-start gap-4">
+                        <div className="size-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0 text-slate-600">
+                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 className="text-base font-semibold text-slate-900">
+                                Sign in to view your bookings
+                            </h3>
+                            <p className="text-sm text-slate-500 mt-1 max-w-md">
+                                Access your active rentals, pickup details, and past reservations from one place.
+                            </p>
+                        </div>
+                    </div>
+
                     <button
+                        type="button"
                         onClick={() => setShowLogin(true)}
-                        className="px-6 py-2.5 bg-primary text-white text-xs font-semibold rounded-xl hover:bg-primary-dull transition-colors cursor-pointer"
+                        className="w-full sm:w-auto px-6 py-2.5 bg-primary hover:bg-primary-dull text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer shrink-0"
                     >
                         Log In
                     </button>
                 </div>
             ) : loading ? (
-                <div className="mt-16 text-center text-slate-400 font-medium">
+                <div className="mt-16 text-center text-slate-400 text-sm">
                     Loading your reservations...
                 </div>
             ) : reservations.length === 0 ? (
-                <div className="mt-12 p-12 bg-slate-50/70 border border-slate-100 rounded-2xl text-center space-y-4">
-                    <p className="text-base font-semibold text-slate-800">
-                        You don't have any reservations yet
-                    </p>
-                    <p className="text-xs text-slate-400 max-w-md mx-auto">
-                        Explore our available vehicles and book your next ride in just a few clicks.
-                    </p>
+                <div className="mt-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6 p-6 sm:p-8 bg-white border border-slate-200/80 rounded-2xl">
+                    <div>
+                        <h3 className="text-base font-semibold text-slate-900">
+                            No reservations yet
+                        </h3>
+                        <p className="text-sm text-slate-500 mt-1">
+                            Once you book a vehicle, your trip details will appear here.
+                        </p>
+                    </div>
                     <button
+                        type="button"
                         onClick={() => {
                             navigate('/cars');
                             window.scrollTo(0, 0);
                         }}
-                        className="px-6 py-2.5 bg-slate-900 text-white text-xs font-semibold rounded-xl hover:bg-slate-800 transition-colors cursor-pointer"
+                        className="w-full sm:w-auto px-6 py-2.5 bg-primary hover:bg-primary-dull text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer shrink-0"
                     >
                         Browse Cars
                     </button>
                 </div>
             ) : (
                 <>
-                    <div className="mt-8 flex flex-wrap items-center gap-2">
-                        {FILTER_TABS.map((tab) => {
-                            const count = reservations.filter((r) => {
-                                const st = normalizeStatus(r.status).toLowerCase();
-                                if (tab.key === 'active') return st === 'pending' || st === 'confirmed';
-                                if (tab.key === 'completed') return st === 'completed';
-                                if (tab.key === 'cancelled') return st === 'cancelled' || st === 'noshow';
-                                return true;
-                            }).length;
-
-                            const isSelected = activeFilter === tab.key;
-
-                            return (
-                                <button
-                                    key={tab.key}
-                                    type="button"
-                                    onClick={() => setActiveFilter(tab.key)}
-                                    className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-                                        isSelected
-                                            ? 'bg-slate-950 text-white shadow-xs'
-                                            : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-                                    }`}
-                                >
-                                    <span>{tab.label}</span>
-                                    <span
-                                        className={`px-1.5 py-0.5 rounded-md text-[10px] ${
-                                            isSelected
-                                                ? 'bg-white/20 text-white'
-                                                : 'bg-slate-100 text-slate-500'
-                                        }`}
-                                    >
-                                        {count}
-                                    </span>
-                                </button>
-                            );
-                        })}
-                    </div>
+                    <FilterTabs
+                        tabs={filterTabs}
+                        activeTab={activeFilter}
+                        onTabChange={setActiveFilter}
+                        className="mt-8"
+                    />
 
                     {filteredReservations.length === 0 ? (
-                        <div className="mt-8 p-10 bg-slate-50/70 border border-slate-100 rounded-2xl text-center">
-                            <p className="text-sm font-semibold text-slate-700">
-                                No reservations in this category
+                        <div className="mt-6 py-12 px-6 bg-slate-50/60 border border-slate-200/70 rounded-xl text-center">
+                            <p className="text-sm text-slate-500">
+                                No reservations in this category.
                             </p>
                         </div>
                     ) : (
                         <>
-                            <div className="space-y-6 mt-6">
+                            <div className="space-y-3 mt-5">
                                 {paginatedReservations.map((reservation, index) => {
                                     const resId = reservation.id ?? reservation._id;
                                     const car = reservation.car || null;
@@ -252,7 +250,7 @@ function MyReservations() {
                                         : (reservation.carNameSnapshot || 'Archived Vehicle');
 
                                     const carSubtitle = car
-                                        ? `${car.year} • ${car.category}`
+                                        ? `${car.year} · ${car.category}`
                                         : 'No longer in active fleet';
 
                                     const carImage =
@@ -272,109 +270,95 @@ function MyReservations() {
                                     return (
                                         <div
                                             key={resId ?? index}
-                                            className="grid grid-cols-1 md:grid-cols-4 gap-6 lg:gap-8 p-6 bg-white border border-slate-100 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 items-start"
+                                            className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 bg-white border border-slate-200/80 rounded-xl hover:border-slate-300 transition-colors"
                                         >
-                                            <div className="md:col-span-1">
-                                                <div
-                                                    onClick={() => !isArchivedCar && car?.id && navigate(`/car-details/${car.id}`)}
-                                                    className={`rounded-xl overflow-hidden border border-slate-100 shadow-xs bg-slate-50 ${
-                                                        !isArchivedCar && car?.id ? 'cursor-pointer' : ''
+                                            {/* Compact thumbnail */}
+                                            <div
+                                                onClick={() => !isArchivedCar && car?.id && navigate(`/car-details/${car.id}`)}
+                                                className={`w-full sm:w-36 h-36 sm:h-24 rounded-lg overflow-hidden bg-slate-100 shrink-0 ${
+                                                    !isArchivedCar && car?.id ? 'cursor-pointer' : ''
+                                                }`}
+                                            >
+                                                <img
+                                                    src={carImage}
+                                                    alt={carTitle}
+                                                    loading="lazy"
+                                                    decoding="async"
+                                                    className={`w-full h-full object-cover ${
+                                                        isArchivedCar ? 'opacity-75 grayscale-[25%]' : ''
                                                     }`}
-                                                >
-                                                    <img
-                                                        src={carImage}
-                                                        alt={carTitle}
-                                                        className={`w-full h-auto aspect-[16/10] object-cover transition-transform duration-500 ${
-                                                            !isArchivedCar ? 'hover:scale-[1.03]' : 'opacity-90'
-                                                        }`}
-                                                    />
-                                                </div>
+                                                />
+                                            </div>
 
-                                                <div className="mt-4 flex flex-wrap items-center gap-2">
-                                                    <h2 className="text-base font-semibold text-slate-950 tracking-tight">
+                                            {/* Main details */}
+                                            <div className="flex-1 min-w-0 space-y-1.5">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <h2
+                                                        onClick={() => !isArchivedCar && car?.id && navigate(`/car-details/${car.id}`)}
+                                                        className={`text-base font-semibold text-slate-900 tracking-tight ${
+                                                            !isArchivedCar && car?.id ? 'cursor-pointer hover:text-primary transition-colors' : ''
+                                                        }`}
+                                                    >
                                                         {carTitle}
                                                     </h2>
-                                                    {isArchivedCar && (
-                                                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[10px] font-semibold uppercase tracking-wider">
-                                                            Archived
-                                                        </span>
-                                                    )}
-                                                </div>
-
-                                                <p className="text-xs text-slate-400 font-medium mt-1">
-                                                    {carSubtitle}
-                                                </p>
-                                            </div>
-
-                                            <div className="md:col-span-2 space-y-4">
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="px-2.5 py-1 bg-slate-50 border border-slate-100 rounded-md text-xs font-semibold text-slate-600">
-                                                        Booking #{resId ?? index + 1}
-                                                    </span>
-                                                    <span className={`px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-md border ${getStatusStyle(statusText)}`}>
+                                                    <span className={`px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded border ${getStatusStyle(statusText)}`}>
                                                         {formatStatusLabel(statusText)}
                                                     </span>
+                                                    {isArchivedCar && (
+                                                        <span className="text-[11px] text-slate-400">
+                                                            (Archived)
+                                                        </span>
+                                                    )}
                                                 </div>
 
-                                                <div className="space-y-3 pt-2">
-                                                    <div className="flex items-start gap-3">
-                                                        <div className="flex items-center justify-center size-7 bg-slate-50 rounded-lg border border-slate-100 shrink-0 mt-0.5">
-                                                            <img src={assets.calendar_icon_colored} alt="" className="w-3.5 h-3.5 opacity-80" />
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-[11px] uppercase tracking-wider font-bold text-slate-400">Rental Period</p>
-                                                            <p className="font-semibold text-slate-700 mt-0.5">
-                                                                {reservation.pickupDate?.split('T')[0]}
-                                                                <span className="text-slate-400 font-normal mx-1.5">to</span>
-                                                                {reservation.returnDate?.split('T')[0]}
-                                                            </p>
-                                                        </div>
-                                                    </div>
+                                                <p className="text-xs text-slate-500">
+                                                    {carSubtitle}
+                                                    {resId ? (
+                                                        <>
+                                                            <span className="text-slate-300 mx-1.5">·</span>
+                                                            #{resId}
+                                                        </>
+                                                    ) : null}
+                                                </p>
 
-                                                    <div className="flex items-start gap-3">
-                                                        <div className="flex items-center justify-center size-7 bg-slate-50 rounded-lg border border-slate-100 shrink-0 mt-0.5">
-                                                            <img src={assets.location_icon_colored} alt="" className="w-3.5 h-3.5 opacity-80" />
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-[11px] uppercase tracking-wider font-bold text-slate-400">Pickup Location</p>
-                                                            <p className="font-semibold text-slate-700 mt-0.5">{pickupLocation}</p>
-                                                        </div>
-                                                    </div>
+                                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 pt-1">
+                                                    <span>
+                                                        {reservation.pickupDate?.split('T')[0]} → {reservation.returnDate?.split('T')[0]}
+                                                    </span>
+                                                    <span className="text-slate-300 hidden sm:inline">·</span>
+                                                    <span className="text-slate-500">{pickupLocation}</span>
                                                 </div>
                                             </div>
 
-                                            <div className="md:col-span-1 md:text-right h-full flex flex-col md:justify-between justify-start gap-4 md:pt-1">
-                                                <div>
-                                                    <p className="text-[11px] uppercase tracking-wider font-bold text-slate-400">Total Price</p>
-                                                    <h1 className="text-2xl font-bold text-primary mt-0.5 tracking-tight">
+                                            {/* Price & Action */}
+                                            <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
+                                                <div className="sm:text-right">
+                                                    <p className="text-lg font-bold text-slate-900 tracking-tight">
                                                         {currency}{totalPrice}
-                                                    </h1>
-                                                </div>
-
-                                                <div className="flex flex-col md:items-end gap-2.5 md:mt-auto">
-                                                    {canCancel && (
-                                                        <button
-                                                            type="button"
-                                                            disabled={cancellingId === resId}
-                                                            onClick={() => handleCancelReservation(resId)}
-                                                            className="px-3.5 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
-                                                        >
-                                                            {cancellingId === resId ? "Cancelling..." : "Cancel Booking"}
-                                                        </button>
-                                                    )}
-
-                                                    {lockedBy24hPolicy && (
-                                                        <span className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200/80 px-2.5 py-1 rounded-lg">
-                                                            Cancellation locked (&lt;24h to pickup)
-                                                        </span>
-                                                    )}
-
+                                                    </p>
                                                     {reservation.createdAt && (
-                                                        <p className="text-xs text-slate-400 font-medium">
-                                                            Reserved on {reservation.createdAt.split('T')[0]}
+                                                        <p className="text-[11px] text-slate-400">
+                                                            Booked {reservation.createdAt.split('T')[0]}
                                                         </p>
                                                     )}
                                                 </div>
+
+                                                {canCancel && (
+                                                    <button
+                                                        type="button"
+                                                        disabled={cancellingId === resId}
+                                                        onClick={() => handleCancelReservation(resId)}
+                                                        className="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                                                    >
+                                                        {cancellingId === resId ? "Cancelling..." : "Cancel"}
+                                                    </button>
+                                                )}
+
+                                                {lockedBy24hPolicy && (
+                                                    <span className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200/70 px-2 py-1 rounded-md">
+                                                        Locked (&lt;24h)
+                                                    </span>
+                                                )}
                                             </div>
                                         </div>
                                     );

@@ -38,7 +38,7 @@ public class UpdateCarDto : IValidatableObject
     [Required(ErrorMessage = "Daily price is required.")]
     [Range(1, 10000, ErrorMessage = "Daily price must be between 1 and 10,000.")]
     public decimal PricePerDay { get; set; }
-    
+
     [Range(0, 90, ErrorMessage = "Discount percentage must be between 0 and 90.")]
     public int DiscountPercentage { get; set; } = 0;
 
@@ -51,7 +51,13 @@ public class UpdateCarDto : IValidatableObject
     public string Description { get; set; } = string.Empty;
 
     public IFormFile? Image { get; set; }
-    
+
+    // Existing gallery image URLs to keep after update
+    public List<string>? ExistingGalleryImages { get; set; }
+
+    // Newly uploaded gallery images
+    public List<IFormFile>? GalleryImages { get; set; }
+
     public List<string>? Features { get; set; }
 
     // Dynamic year validation and optional image file validation
@@ -65,18 +71,51 @@ public class UpdateCarDto : IValidatableObject
                 new[] { nameof(Year) });
         }
 
+        const long maxFileSize = 5 * 1024 * 1024; // 5 MB
+        var allowedContentTypes = new[] { "image/jpeg", "image/jpg", "image/png", "image/webp" };
+
         if (Image != null && Image.Length > 0)
         {
-            const long maxFileSize = 5 * 1024 * 1024; // 5 MB
             if (Image.Length > maxFileSize)
             {
                 yield return new ValidationResult("Image size cannot exceed 5MB.", new[] { nameof(Image) });
             }
 
-            var allowedContentTypes = new[] { "image/jpeg", "image/jpg", "image/png", "image/webp" };
             if (!allowedContentTypes.Contains(Image.ContentType.ToLowerInvariant()))
             {
                 yield return new ValidationResult("Only JPG, PNG, and WEBP image formats are allowed.", new[] { nameof(Image) });
+            }
+        }
+
+        int existingCount = ExistingGalleryImages?.Count(u => !string.IsNullOrWhiteSpace(u)) ?? 0;
+        int newCount = GalleryImages?.Count(f => f != null && f.Length > 0) ?? 0;
+
+        if (existingCount + newCount > 4)
+        {
+            yield return new ValidationResult(
+                "You can have at most 4 additional gallery images in total.",
+                new[] { nameof(GalleryImages) });
+        }
+
+        if (GalleryImages != null && GalleryImages.Count > 0)
+        {
+            foreach (var file in GalleryImages)
+            {
+                if (file == null || file.Length == 0) continue;
+
+                if (file.Length > maxFileSize)
+                {
+                    yield return new ValidationResult(
+                        $"Gallery image '{file.FileName}' exceeds the 5MB limit.",
+                        new[] { nameof(GalleryImages) });
+                }
+
+                if (!allowedContentTypes.Contains(file.ContentType.ToLowerInvariant()))
+                {
+                    yield return new ValidationResult(
+                        $"Gallery image '{file.FileName}' must be JPG, PNG, or WEBP.",
+                        new[] { nameof(GalleryImages) });
+                }
             }
         }
     }

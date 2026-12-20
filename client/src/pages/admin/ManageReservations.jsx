@@ -29,7 +29,7 @@ const STATUS_STYLES = {
     Confirmed: 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
     Cancelled: 'bg-rose-50 text-rose-700 border-rose-200/70',
     Completed: 'bg-indigo-50 text-indigo-700 border-indigo-200/70',
-    NoShow: 'bg-slate-100 text-slate-700 border-slate-300/70'
+    NoShow: 'bg-slate-100 text-slate-600 border-slate-200'
 };
 
 const BASE_FILTER_TABS = [
@@ -54,6 +54,7 @@ function ManageReservations() {
     const { currency, axios, isAdmin } = useAppContext();
     const [reservations, setReservations] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [updatingId, setUpdatingId] = useState(null);
     const [filter, setFilter] = useState('All');
     const [currentPage, setCurrentPage] = useState(1);
 
@@ -83,8 +84,9 @@ function ManageReservations() {
 
     const handleStatusChange = async (reservationId, newStatusLabel) => {
         const statusEnumValue = STATUS_CODE[newStatusLabel];
-        if (statusEnumValue === undefined) return;
+        if (statusEnumValue === undefined || updatingId === reservationId) return;
 
+        setUpdatingId(reservationId);
         try {
             const { data } = await axios.patch('/api/Reservation/change-status', {
                 reservationId,
@@ -93,22 +95,29 @@ function ManageReservations() {
 
             if (data.success || data.Success) {
                 toast.success(data.message || data.Message || `Status updated to ${newStatusLabel}`);
-                await fetchReservations();
+                setReservations(prev =>
+                    prev.map(r => (r.id === reservationId ? { ...r, status: statusEnumValue } : r))
+                );
             } else {
                 toast.error(data.message || data.Message || "Failed to update status");
             }
         } catch (error) {
             console.error(error);
             toast.error(error.response?.data?.message || error.response?.data?.Message || "Error updating status");
+        } finally {
+            setUpdatingId(null);
         }
     };
 
     const filterTabs = useMemo(() => {
+        const counts = { All: reservations.length };
+        for (const r of reservations) {
+            const key = normalizeStatus(r.status);
+            counts[key] = (counts[key] || 0) + 1;
+        }
         return BASE_FILTER_TABS.map(tab => ({
             ...tab,
-            count: tab.key === 'All'
-                ? reservations.length
-                : reservations.filter(r => normalizeStatus(r.status) === tab.key).length
+            count: counts[tab.key] || 0
         }));
     }, [reservations]);
 
@@ -134,23 +143,23 @@ function ManageReservations() {
     }, [filteredReservations, currentPage]);
 
     return (
-        <div className="px-6 py-10 md:px-12 flex-1 max-w-6xl mx-auto text-sm">
+        <div className="px-4 sm:px-6 md:px-10 py-8 md:py-10 flex-1 max-w-6xl mx-auto text-sm">
             <Title
-                title={"Manage Reservations"}
-                subTitle={"Manage booking approvals, completed rentals, cancellations, and no-shows."}
+                title="Manage Reservations"
+                subTitle="Manage booking approvals, completed rentals, cancellations, and no-shows."
             />
 
             <FilterTabs
                 tabs={filterTabs}
                 activeTab={filter}
                 onTabChange={setFilter}
-                className="mt-7"
+                className="mt-6"
             />
 
-            <div className="mt-5 bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
+            <div className="mt-5 bg-white border border-slate-200/80 rounded-xl overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full border-collapse text-left text-sm text-slate-600">
-                        <thead className="bg-slate-50/60 border-b border-slate-100 text-slate-400 font-semibold text-xs uppercase tracking-wider">
+                        <thead className="bg-slate-50/70 border-b border-slate-200/70 text-slate-500 font-semibold text-xs uppercase tracking-wider">
                         <tr>
                             <th className="p-4 pl-6">Car & Customer</th>
                             <th className="p-4 max-md:hidden">Date Range</th>
@@ -175,6 +184,7 @@ function ManageReservations() {
                         ) : (
                             paginatedReservations.map((reservation) => {
                                 const statusLabel = normalizeStatus(reservation.status);
+                                const isUpdating = updatingId === reservation.id;
                                 const car = reservation.car || null;
                                 const isArchivedCar = !car || Boolean(car.isDeleted);
                                 const carTitle = car
@@ -188,27 +198,29 @@ function ManageReservations() {
                                 const customer = reservation.user || {};
 
                                 return (
-                                    <tr key={reservation.id} className="hover:bg-slate-50/50 transition-colors duration-150">
+                                    <tr key={reservation.id} className="hover:bg-slate-50/50 transition-colors">
                                         <td className="p-4 pl-6 flex items-center gap-3.5">
-                                            <div className="size-12 rounded-xl overflow-hidden border border-slate-100 shrink-0 bg-slate-50">
+                                            <div className="size-12 rounded-lg overflow-hidden border border-slate-200/70 shrink-0 bg-slate-50">
                                                 <img
                                                     src={carImage}
                                                     alt={carTitle}
+                                                    loading="lazy"
+                                                    decoding="async"
                                                     className={`w-full h-full object-cover ${isArchivedCar ? 'opacity-80' : ''}`}
                                                 />
                                             </div>
-                                            <div>
+                                            <div className="min-w-0">
                                                 <div className="flex flex-wrap items-center gap-1.5">
-                                                    <p className="font-semibold text-slate-900 tracking-tight">
+                                                    <p className="font-semibold text-slate-900 truncate">
                                                         {carTitle}
                                                     </p>
                                                     {isArchivedCar && (
-                                                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-semibold uppercase tracking-wider">
+                                                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-semibold uppercase tracking-wide">
                                                             Archived
                                                         </span>
                                                     )}
                                                 </div>
-                                                <p className="text-xs text-slate-500 font-medium mt-0.5">
+                                                <p className="text-xs text-slate-500 mt-0.5 truncate">
                                                     {customer.name || customer.email || `User #${reservation.userId}`}
                                                 </p>
                                                 <p className="text-xs text-slate-400 mt-0.5 md:hidden">
@@ -217,8 +229,8 @@ function ManageReservations() {
                                             </div>
                                         </td>
 
-                                        <td className="p-4 font-medium text-slate-700 max-md:hidden">
-                                            <div className="flex items-center gap-1.5 text-xs text-slate-600">
+                                        <td className="p-4 max-md:hidden">
+                                            <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium">
                                                 <span>{reservation.pickupDate?.split('T')[0]}</span>
                                                 <span className="text-slate-300">→</span>
                                                 <span>{reservation.returnDate?.split('T')[0]}</span>
@@ -230,7 +242,7 @@ function ManageReservations() {
                                         </td>
 
                                         <td className="p-4 max-md:hidden">
-                                            <span className={`px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-md border ${STATUS_STYLES[statusLabel]}`}>
+                                            <span className={`px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded border ${STATUS_STYLES[statusLabel]}`}>
                                                 {statusLabel === 'NoShow' ? 'No-Show' : statusLabel}
                                             </span>
                                         </td>
@@ -240,8 +252,9 @@ function ManageReservations() {
                                                 {statusLabel === 'Pending' ? (
                                                     <select
                                                         value="Pending"
+                                                        disabled={isUpdating}
                                                         onChange={(e) => handleStatusChange(reservation.id, e.target.value)}
-                                                        className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:bg-white focus:border-slate-400 focus:outline-none cursor-pointer"
+                                                        className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 focus:bg-white focus:border-primary focus:outline-none transition-colors cursor-pointer disabled:opacity-50"
                                                     >
                                                         <option value="Pending" disabled>Pending (Choose...)</option>
                                                         <option value="Confirmed">Confirm Booking</option>
@@ -250,8 +263,9 @@ function ManageReservations() {
                                                 ) : statusLabel === 'Confirmed' ? (
                                                     <select
                                                         value="Confirmed"
+                                                        disabled={isUpdating}
                                                         onChange={(e) => handleStatusChange(reservation.id, e.target.value)}
-                                                        className="px-3 py-1.5 bg-emerald-50/60 border border-emerald-200 rounded-xl text-xs font-semibold text-emerald-800 focus:bg-white focus:border-slate-400 focus:outline-none cursor-pointer"
+                                                        className="px-3 py-1.5 bg-emerald-50/70 border border-emerald-200 rounded-lg text-xs font-semibold text-emerald-800 focus:bg-white focus:border-primary focus:outline-none transition-colors cursor-pointer disabled:opacity-50"
                                                     >
                                                         <option value="Confirmed" disabled>Confirmed (Update...)</option>
                                                         <option value="Completed">Mark Completed</option>
@@ -265,7 +279,7 @@ function ManageReservations() {
                                                 )}
 
                                                 {statusLabel !== 'Pending' && statusLabel !== 'Confirmed' && (
-                                                    <span className={`px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-md border md:hidden ${STATUS_STYLES[statusLabel]}`}>
+                                                    <span className={`px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded border md:hidden ${STATUS_STYLES[statusLabel]}`}>
                                                         {statusLabel === 'NoShow' ? 'No-Show' : statusLabel}
                                                     </span>
                                                 )}

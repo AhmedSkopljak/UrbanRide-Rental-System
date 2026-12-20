@@ -19,7 +19,7 @@ function MyProfile() {
         return (
             <div className="px-6 md:px-16 lg:px-24 xl:px-32 py-20 max-w-3xl mx-auto text-center min-h-[70vh] flex flex-col items-center justify-center">
                 <h2 className="text-xl font-bold text-slate-900">Sign in to manage your driver profile</h2>
-                <p className="text-sm text-slate-400 mt-2 max-w-md">
+                <p className="text-sm text-slate-500 mt-2 max-w-md">
                     Complete your contact details and driver's license verification to book vehicles faster.
                 </p>
                 <button
@@ -34,7 +34,7 @@ function MyProfile() {
 
     if (!user) {
         return (
-            <div className="py-24 text-center text-sm text-slate-400 font-medium min-h-[70vh]">
+            <div className="py-24 text-center text-sm text-slate-500 font-medium min-h-[70vh]">
                 Loading profile...
             </div>
         );
@@ -46,7 +46,7 @@ function MyProfile() {
                 <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-950">
                     Driver Profile & Verification
                 </h1>
-                <p className="text-sm text-slate-400 mt-1">
+                <p className="text-sm text-slate-500 mt-1">
                     Manage your personal details, driver's license documents, and account security.
                 </p>
             </div>
@@ -54,14 +54,14 @@ function MyProfile() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
                 <ProfileSidebar />
 
-                <div className="lg:col-span-2 bg-white border border-slate-100 rounded-2xl shadow-xs overflow-hidden">
-                    <div className="flex border-b border-slate-100 bg-slate-50/50 px-4 sm:px-6 pt-3 gap-2 overflow-x-auto">
+                <div className="lg:col-span-2 bg-white border border-slate-200/80 rounded-2xl overflow-hidden">
+                    <div className="flex border-b border-slate-200/80 bg-slate-50/50 px-4 sm:px-6 pt-3 gap-2 overflow-x-auto">
                         {TABS.map((tab) => (
                             <button
                                 key={tab.id}
                                 type="button"
                                 onClick={() => setActiveTab(tab.id)}
-                                className={`px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition-all whitespace-nowrap cursor-pointer ${
+                                className={`px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                                     activeTab === tab.id
                                         ? 'border-primary text-primary bg-white'
                                         : 'border-transparent text-slate-500 hover:text-slate-800'

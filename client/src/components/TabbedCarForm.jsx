@@ -107,12 +107,12 @@ function TabbedCarForm({
     };
 
     const getInputClass = (fieldError, isSelect = false) =>
-        `w-full px-3.5 sm:px-4 py-2.5 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none transition-all duration-150 border ${
+        `w-full px-3.5 py-2.5 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none transition-colors border ${
             isSelect ? 'cursor-pointer ' : ''
         }${
             fieldError
                 ? 'border-rose-400 bg-rose-50/20 focus:border-rose-500'
-                : 'border-slate-200 bg-slate-50/40 focus:border-slate-400'
+                : 'border-slate-200 bg-slate-50/50 focus:border-slate-400'
         }`;
 
     const availableModels = !isCustomBrand && car.brand ? (CAR_BRANDS_MODELS[car.brand] || []) : [];
@@ -134,17 +134,17 @@ function TabbedCarForm({
 
     return (
         <div className="space-y-5 sm:space-y-6">
-            {/* Responsive Navigation Tabs */}
-            <div className="grid grid-cols-3 gap-1 sm:gap-1.5 p-1 bg-slate-100/80 rounded-xl">
+            {/* Navigation Tabs */}
+            <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl">
                 {tabs.map((tab) => (
                     <button
                         key={tab.id}
                         type="button"
                         onClick={() => setActiveTab(tab.id)}
-                        className={`flex items-center justify-center gap-1.5 py-2.5 px-2 sm:px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                        className={`flex items-center justify-center gap-1.5 py-2 px-2 sm:px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                             activeTab === tab.id
-                                ? 'bg-white text-slate-900 shadow-xs'
-                                : 'text-slate-500 hover:text-slate-800'
+                                ? 'bg-white text-slate-900 border border-slate-200/70'
+                                : 'text-slate-500 hover:text-slate-800 border border-transparent'
                         }`}
                     >
                         <span className="sm:hidden">{tab.mobileLabel}</span>
@@ -158,7 +158,7 @@ function TabbedCarForm({
 
             {/* TAB 1: GENERAL & PRICING */}
             {activeTab === 'general' && (
-                <div className="space-y-5 sm:space-y-6">
+                <div className="space-y-5">
                     {imageSlot}
 
                     {/* Brand & Model */}
@@ -317,7 +317,7 @@ function TabbedCarForm({
 
             {/* TAB 2: SPECS & DESCRIPTION */}
             {activeTab === 'specs' && (
-                <div className="space-y-5 sm:space-y-6">
+                <div className="space-y-5">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                         <div className="flex flex-col gap-1.5">
                             <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Transmission</label>
@@ -402,7 +402,7 @@ function TabbedCarForm({
 
             {/* TAB 3: FEATURES & AMENITIES */}
             {activeTab === 'features' && (
-                <div className="space-y-4 sm:space-y-5">
+                <div className="space-y-4">
                     <div className="flex items-center justify-between gap-2">
                         <p className="text-xs font-medium text-slate-500">
                             Select all features included with this vehicle
@@ -418,13 +418,13 @@ function TabbedCarForm({
                         )}
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {allFeatureOptions.map((feature) => {
                             const checked = selectedFeatures.includes(feature);
                             return (
                                 <label
                                     key={feature}
-                                    className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl border text-xs font-medium cursor-pointer select-none transition-all ${
+                                    className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg border text-xs font-medium cursor-pointer select-none transition-colors ${
                                         checked
                                             ? 'border-slate-900 bg-slate-900 text-white'
                                             : 'border-slate-200 bg-slate-50/40 text-slate-600 hover:border-slate-300 hover:bg-white'
@@ -467,12 +467,12 @@ function TabbedCarForm({
                                     handleAddCustomFeature();
                                 }
                             }}
-                            className="flex-1 px-4 py-2.5 text-xs rounded-xl border border-slate-200 bg-slate-50/40 text-slate-800 placeholder-slate-400 focus:bg-white focus:border-slate-400 focus:outline-none"
+                            className="flex-1 px-3.5 py-2.5 text-xs rounded-lg border border-slate-200 bg-slate-50/50 text-slate-800 placeholder-slate-400 focus:bg-white focus:border-slate-400 focus:outline-none transition-colors"
                         />
                         <button
                             type="button"
                             onClick={handleAddCustomFeature}
-                            className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer transition-colors shrink-0"
+                            className="px-4 py-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer transition-colors shrink-0"
                         >
                             + Add Feature
                         </button>

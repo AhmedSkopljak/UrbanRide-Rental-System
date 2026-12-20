@@ -81,6 +81,17 @@ public class Car
 
     [JsonPropertyName("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    
+    // Stored as semicolon/comma-separated URLs in DB, ignored in JSON output
+    [JsonIgnore]
+    public string? GalleryImagesRaw { get; set; }
+    
+    // Exposed as a clean string list to the frontend
+    [NotMapped]
+    [JsonPropertyName("galleryImages")]
+    public List<string> GalleryImages => string.IsNullOrWhiteSpace(GalleryImagesRaw)
+        ? new List<string>()
+        : GalleryImagesRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
 
     // Relationship to reservations
     [JsonIgnore]

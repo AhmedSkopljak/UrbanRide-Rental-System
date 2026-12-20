@@ -26,26 +26,24 @@ function PriceRangeSlider({
     };
 
     return (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
             {/* Top row: Label + Min / Max badge */}
             <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                     Daily Price Range
                 </span>
 
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 bg-slate-100/80 border border-slate-200/70 px-3 py-1 rounded-lg">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-md">
                     <span>{currency}{safeMin}</span>
-                    <span className="text-slate-400 font-normal">—</span>
+                    <span className="text-slate-400 font-normal">–</span>
                     <span>{currency}{safeMax}</span>
-                    <span className="text-[10px] font-medium text-slate-400">/ day</span>
+                    <span className="text-[10px] font-normal text-slate-500">/ day</span>
                 </div>
             </div>
 
             {/* Dual Range Track */}
-            <div className="relative h-7 flex items-center select-none">
-                {/* Background gray track */}
+            <div className="relative h-6 flex items-center select-none">
                 <div className="w-full h-1.5 bg-slate-200 rounded-full relative">
-                    {/* Active range between Min and Max */}
                     <div
                         className="absolute h-full bg-primary rounded-full"
                         style={{
@@ -55,7 +53,6 @@ function PriceRangeSlider({
                     />
                 </div>
 
-                {/* Left (Min) slider */}
                 <input
                     type="range"
                     min={minLimit}
@@ -67,7 +64,6 @@ function PriceRangeSlider({
                     className="dual-range-input absolute w-full h-1.5 bg-transparent appearance-none pointer-events-none cursor-pointer"
                 />
 
-                {/* Right (Max) slider */}
                 <input
                     type="range"
                     min={minLimit}
@@ -81,44 +77,39 @@ function PriceRangeSlider({
             </div>
 
             {/* Bottom boundary labels */}
-            <div className="flex items-center justify-between text-[11px] font-medium text-slate-400 -mt-1">
-                <span>Min: {currency}{minLimit}</span>
-                <span>Max: {currency}{maxLimit}</span>
+            <div className="flex items-center justify-between text-[11px] text-slate-400 -mt-1">
+                <span>{currency}{minLimit}</span>
+                <span>{currency}{maxLimit}</span>
             </div>
 
-            {/* Inline styles for range input thumbs */}
             <style>{`
                 .dual-range-input::-webkit-slider-thumb {
                     -webkit-appearance: none;
                     appearance: none;
                     pointer-events: auto;
-                    width: 18px;
-                    height: 18px;
+                    width: 16px;
+                    height: 16px;
                     border-radius: 9999px;
                     background: #ffffff;
-                    border: 2.5px solid var(--color-primary, #2563eb);
-                    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+                    border: 2px solid var(--color-primary, #2563eb);
                     cursor: grab;
-                    transition: transform 0.15s ease, box-shadow 0.15s ease;
-                }
-                .dual-range-input::-webkit-slider-thumb:hover {
-                    transform: scale(1.12);
-                    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.3);
                 }
                 .dual-range-input::-webkit-slider-thumb:active {
                     cursor: grabbing;
-                    transform: scale(1.16);
+                    background: var(--color-primary, #2563eb);
                 }
                 .dual-range-input::-moz-range-thumb {
                     pointer-events: auto;
-                    width: 18px;
-                    height: 18px;
+                    width: 16px;
+                    height: 16px;
                     border-radius: 9999px;
                     background: #ffffff;
-                    border: 2.5px solid var(--color-primary, #2563eb);
-                    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+                    border: 2px solid var(--color-primary, #2563eb);
                     cursor: grab;
-                    transition: transform 0.15s ease;
+                }
+                .dual-range-input::-moz-range-thumb:active {
+                    cursor: grabbing;
+                    background: var(--color-primary, #2563eb);
                 }
             `}</style>
         </div>

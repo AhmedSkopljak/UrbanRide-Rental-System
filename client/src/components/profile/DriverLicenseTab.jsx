@@ -90,7 +90,7 @@ function DriverLicenseTab() {
             <form onSubmit={handleSaveInfo} className="space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                        <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                             Driver's License Number *
                         </label>
                         <input
@@ -98,19 +98,19 @@ function DriverLicenseTab() {
                             placeholder="e.g. 04AB12345"
                             value={licenseNumber}
                             onChange={(e) => setLicenseNumber(e.target.value)}
-                            className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800"
+                            className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800 transition-colors"
                         />
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                        <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                             License Expiry Date *
                         </label>
                         <input
                             type="date"
                             value={expiryDate}
                             onChange={(e) => setExpiryDate(e.target.value)}
-                            className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800"
+                            className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800 transition-colors"
                         />
                     </div>
                 </div>
@@ -119,7 +119,7 @@ function DriverLicenseTab() {
                     <button
                         type="submit"
                         disabled={savingInfo}
-                        className="px-6 py-2.5 bg-slate-950 hover:bg-slate-800 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+                        className="px-6 py-2.5 bg-primary hover:bg-primary-dull text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                     >
                         {savingInfo ? 'Saving...' : 'Save License Info'}
                     </button>
@@ -131,7 +131,7 @@ function DriverLicenseTab() {
             <form onSubmit={handleDocumentUpload} className="space-y-4">
                 <div>
                     <h3 className="text-sm font-bold text-slate-900">Driver's License Document Photo</h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <p className="text-xs text-slate-500 mt-0.5">
                         Upload a clear photo of the front side of your valid driver's license for admin verification.
                     </p>
                 </div>
@@ -145,7 +145,7 @@ function DriverLicenseTab() {
                             <img
                                 src={licensePreview}
                                 alt="Driver License Preview"
-                                className="max-h-52 mx-auto rounded-xl border border-slate-200 object-contain shadow-xs"
+                                className="max-h-52 mx-auto rounded-xl border border-slate-200 object-contain"
                             />
                             <p className="text-xs text-primary font-semibold">Click to replace document image</p>
                         </div>
@@ -176,7 +176,7 @@ function DriverLicenseTab() {
                         <button
                             type="submit"
                             disabled={uploadingDoc}
-                            className="px-6 py-2.5 bg-primary hover:bg-primary-dull text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+                            className="px-6 py-2.5 bg-primary hover:bg-primary-dull text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                         >
                             {uploadingDoc ? 'Uploading Document...' : 'Submit License for Verification'}
                         </button>

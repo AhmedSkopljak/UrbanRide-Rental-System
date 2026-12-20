@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { adminMenuLinks, assets } from "../../assets/assets.js";
 import { NavLink, useLocation } from "react-router-dom";
 import { useAppContext } from "../../context/AppContext.jsx";
@@ -8,12 +8,32 @@ function Sidebar() {
     const { user, fetchUser, axios } = useAppContext();
     const location = useLocation();
     const [image, setImage] = useState(null);
+    const [imagePreview, setImagePreview] = useState(null);
     const [mobileOpen, setMobileOpen] = useState(false);
 
-    // Automatically close the mobile menu when the admin clicks a link
+    // Close mobile drawer on route change
     useEffect(() => {
         setMobileOpen(false);
     }, [location.pathname]);
+
+    // Safe object URL lifecycle to prevent memory leaks
+    useEffect(() => {
+        if (!image) {
+            setImagePreview(null);
+            return;
+        }
+        const url = URL.createObjectURL(image);
+        setImagePreview(url);
+        return () => URL.revokeObjectURL(url);
+    }, [image]);
+
+    // Lock body scroll when mobile drawer is open
+    useEffect(() => {
+        document.body.style.overflow = mobileOpen ? 'hidden' : '';
+        return () => {
+            document.body.style.overflow = '';
+        };
+    }, [mobileOpen]);
 
     const updateImage = async () => {
         if (!image) return;
@@ -23,9 +43,7 @@ function Sidebar() {
             formData.append('image', image);
 
             const { data } = await axios.patch('/api/User/update-image', formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data'
-                }
+                headers: { 'Content-Type': 'multipart/form-data' }
             });
 
             if (data.success) {
@@ -41,7 +59,7 @@ function Sidebar() {
         }
     };
 
-    const allLinks = [
+    const allLinks = useMemo(() => [
         ...adminMenuLinks,
         {
             name: "Verify Drivers",
@@ -55,19 +73,19 @@ function Sidebar() {
             icon: assets.listIcon || assets.dashboardIcon,
             coloredIcon: assets.listIconColored || assets.dashboardIconColored
         }
-    ];
+    ], []);
 
     const activeLink = allLinks.find(l => l.path === location.pathname);
 
-    const SidebarContent = () => (
+    const sidebarInner = (
         <div className="flex flex-col h-full bg-white">
             {/* Profile section */}
             <div className="flex items-center gap-3 px-4 py-4 border-b border-slate-100">
-                <div className="group relative size-11 rounded-full overflow-hidden ring-2 ring-slate-100 shrink-0">
+                <div className="group relative size-10 rounded-full overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
                     <label htmlFor="admin-avatar-upload" className="cursor-pointer block w-full h-full">
                         <img
-                            src={image ? URL.createObjectURL(image) : user?.image || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200"}
-                            alt="avatar"
+                            src={imagePreview || user?.image || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200"}
+                            alt="Admin avatar"
                             className="w-full h-full object-cover"
                         />
                         <input
@@ -75,29 +93,29 @@ function Sidebar() {
                             id="admin-avatar-upload"
                             accept="image/*"
                             hidden
-                            onChange={e => setImage(e.target.files[0])}
+                            onChange={e => setImage(e.target.files?.[0] || null)}
                         />
-                        <div className="absolute inset-0 bg-slate-900/45 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                            <img src={assets.edit_icon} alt="edit" className="w-3.5 h-3.5 brightness-0 invert" />
+                        <div className="absolute inset-0 bg-slate-900/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                            <img src={assets.edit_icon} alt="" className="w-3.5 h-3.5 brightness-0 invert" />
                         </div>
                     </label>
                 </div>
 
                 <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-semibold text-slate-900 truncate">
+                    <p className="text-sm font-semibold text-slate-900 truncate">
                         {user?.name || "Admin"}
                     </p>
-                    <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md mt-0.5">
+                    <p className="text-[11px] font-medium text-slate-400">
                         Administrator
-                    </span>
+                    </p>
 
                     {image && (
                         <button
                             type="button"
                             onClick={updateImage}
-                            className="mt-1.5 flex items-center gap-1 bg-emerald-600 text-white px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider cursor-pointer hover:bg-emerald-700 transition-colors"
+                            className="mt-1.5 bg-primary text-white px-2.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide cursor-pointer hover:bg-primary-dull transition-colors"
                         >
-                            <span>Save Photo</span>
+                            Save Photo
                         </button>
                     )}
                 </div>
@@ -115,29 +133,29 @@ function Sidebar() {
                 </button>
             </div>
 
-            {/* Navigation Links — always icon + full label */}
-            <div className="px-3 pt-4 pb-2">
-                <p className="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">
+            {/* Navigation Links */}
+            <div className="px-3 pt-4 pb-2 flex-1 overflow-y-auto">
+                <p className="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
                     Fleet & Operations
                 </p>
-                <nav className="space-y-1">
-                    {allLinks.map((link, index) => {
+                <nav className="space-y-0.5">
+                    {allLinks.map((link) => {
                         const isActive = link.path === location.pathname;
                         return (
                             <NavLink
                                 to={link.path}
-                                key={index}
-                                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-150 group ${
+                                key={link.path}
+                                className={`flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors ${
                                     isActive
-                                        ? 'bg-slate-950 text-white shadow-sm'
-                                        : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-950'
+                                        ? 'bg-primary text-white'
+                                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
                                 }`}
                             >
                                 <img
                                     src={isActive ? link.coloredIcon : link.icon}
-                                    alt={link.name}
-                                    className={`size-4 shrink-0 transition-transform duration-150 group-hover:scale-105 ${
-                                        isActive ? 'brightness-0 invert' : 'opacity-70 group-hover:opacity-100'
+                                    alt=""
+                                    className={`size-4 shrink-0 ${
+                                        isActive ? 'brightness-0 invert' : 'opacity-65'
                                     }`}
                                 />
                                 <span className="truncate">{link.name}</span>
@@ -151,20 +169,20 @@ function Sidebar() {
 
     return (
         <>
-            {/* MOBILE BAR (< md) — clearly shows current section and opens full menu */}
-            <div className="md:hidden flex items-center justify-between px-4 py-2.5 bg-white border-b border-slate-100 sticky top-0 z-30">
+            {/* MOBILE BAR (< md) — sits cleanly below h-14 NavbarAdmin */}
+            <div className="md:hidden flex items-center justify-between px-4 py-2.5 bg-white border-b border-slate-200/80 sticky top-14 z-30">
                 <button
                     type="button"
                     onClick={() => setMobileOpen(true)}
                     className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-semibold cursor-pointer transition-colors"
                 >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.2">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                     </svg>
-                    <span>Admin Menu</span>
+                    <span>Menu</span>
                 </button>
 
-                <span className="text-xs font-bold text-slate-700">
+                <span className="text-xs font-semibold text-slate-700">
                     {activeLink?.name || "Dashboard"}
                 </span>
             </div>
@@ -172,21 +190,19 @@ function Sidebar() {
             {/* MOBILE SLIDE-OVER DRAWER */}
             {mobileOpen && (
                 <div className="md:hidden fixed inset-0 z-50 flex">
-                    {/* Dimmed backdrop */}
                     <div
                         onClick={() => setMobileOpen(false)}
-                        className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs transition-opacity"
+                        className="fixed inset-0 bg-slate-950/35"
                     />
-                    {/* Left panel with full text */}
-                    <aside className="relative w-64 max-w-[80vw] h-full bg-white shadow-2xl z-10">
-                        <SidebarContent />
+                    <aside className="relative w-64 max-w-[80vw] h-full bg-white border-r border-slate-200 z-10">
+                        {sidebarInner}
                     </aside>
                 </div>
             )}
 
-            {/* DESKTOP SIDEBAR (md+) — labels and icons always visible */}
-            <aside className="hidden md:block w-56 shrink-0 border-r border-slate-100 bg-white sticky top-0 h-screen">
-                <SidebarContent />
+            {/* DESKTOP SIDEBAR (md+) */}
+            <aside className="hidden md:block w-56 shrink-0 border-r border-slate-200/80 bg-white sticky top-14 h-[calc(100vh-3.5rem)]">
+                {sidebarInner}
             </aside>
         </>
     );

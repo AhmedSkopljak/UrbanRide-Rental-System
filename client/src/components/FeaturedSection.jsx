@@ -13,46 +13,47 @@ function FeaturedSection() {
         window.scrollTo(0, 0);
     };
 
+    const featuredCars = Array.isArray(cars) ? cars.slice(0, 6) : [];
+
     return (
-        <section className="max-w-7xl mx-auto py-20 sm:py-24 px-4 sm:px-6 md:px-12 lg:px-16">
+        <section className="max-w-7xl mx-auto py-16 md:py-20 px-4 sm:px-6 md:px-10 lg:px-16">
+            {/* Centered Header */}
             <div className="text-center">
                 <Title
                     title="Featured Vehicles"
-                    subTitle="Our best models, ready for your next adventure"
+                    subTitle="Our best models, ready for your next trip."
                 />
             </div>
 
-            {cars.length === 0 ? (
-                <p className="mt-14 text-center text-sm text-slate-400 font-medium">
-                    No available vehicles at the moment. Check back soon!
-                </p>
+            {featuredCars.length === 0 ? (
+                <div className="mt-10 py-12 px-6 bg-slate-50/70 border border-slate-200/80 rounded-xl text-center">
+                    <p className="text-sm text-slate-500">
+                        No available vehicles at the moment. Check back soon.
+                    </p>
+                </div>
             ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 mt-12 sm:mt-16">
-                    {cars.slice(0, 6).map((car) => (
-                        <div key={car.id ?? car._id}>
-                            <CarCard car={car} />
-                        </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 mt-10 sm:mt-12">
+                    {featuredCars.map((car) => (
+                        <CarCard key={car.id ?? car._id} car={car} />
                     ))}
                 </div>
             )}
 
+            {/* Clean Primary View All Action */}
             {cars.length > 0 && (
-                <div className="mt-12 flex justify-center">
+                <div className="mt-10 flex justify-center">
                     <button
                         type="button"
                         onClick={handleExploreAll}
-                        className="group inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-900 transition-colors duration-200 cursor-pointer"
+                        className="group inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-primary/10 hover:bg-primary text-primary hover:text-white text-sm font-semibold transition-colors cursor-pointer"
                     >
-                        <span className="relative">
-                            Explore all {cars.length} vehicles
-                            <span className="absolute left-0 -bottom-0.5 w-full h-px bg-slate-300 group-hover:bg-slate-900 transition-colors duration-200" />
-                        </span>
+                        <span>View all {cars.length} vehicles</span>
                         <svg
-                            className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1"
+                            className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5"
                             fill="none"
                             stroke="currentColor"
                             viewBox="0 0 24 24"
-                            strokeWidth="1.8"
+                            strokeWidth="2.2"
                         >
                             <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
                         </svg>

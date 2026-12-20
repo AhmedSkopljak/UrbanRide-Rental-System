@@ -89,13 +89,13 @@ function SecurityPreferencesTab() {
             <form onSubmit={handleChangePassword} className="space-y-5 max-w-md">
                 <div>
                     <h3 className="text-sm font-bold text-slate-900">Change Password</h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <p className="text-xs text-slate-500 mt-0.5">
                         Use a strong password of at least 8 characters.
                     </p>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                         Current Password
                     </label>
                     <input
@@ -103,12 +103,12 @@ function SecurityPreferencesTab() {
                         required
                         value={passwordForm.currentPassword}
                         onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
-                        className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800"
+                        className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800 transition-colors"
                     />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                         New Password (min. 8 characters)
                     </label>
                     <input
@@ -117,12 +117,12 @@ function SecurityPreferencesTab() {
                         minLength={8}
                         value={passwordForm.newPassword}
                         onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
-                        className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800"
+                        className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800 transition-colors"
                     />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                         Confirm New Password
                     </label>
                     <input
@@ -131,14 +131,14 @@ function SecurityPreferencesTab() {
                         minLength={8}
                         value={passwordForm.confirmPassword}
                         onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
-                        className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800"
+                        className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800 transition-colors"
                     />
                 </div>
 
                 <button
                     type="submit"
                     disabled={changingPassword}
-                    className="px-6 py-2.5 bg-slate-950 hover:bg-slate-800 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+                    className="px-6 py-2.5 bg-primary hover:bg-primary-dull text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                 >
                     {changingPassword ? 'Updating...' : 'Update Password'}
                 </button>
@@ -168,7 +168,7 @@ function SecurityPreferencesTab() {
                     }`}
                 >
                     <span
-                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white ring-0 transition duration-200 ease-in-out ${
                             isSubscribed ? 'translate-x-5' : 'translate-x-0'
                         }`}
                     />

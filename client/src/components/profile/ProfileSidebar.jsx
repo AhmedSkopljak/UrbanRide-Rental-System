@@ -80,17 +80,17 @@ function ProfileSidebar() {
     };
 
     return (
-        <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-xs space-y-6">
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-6 space-y-6">
             <div className="flex flex-col items-center text-center">
                 <div className="relative group">
                     {user.image ? (
                         <img
                             src={user.image}
                             alt={user.name}
-                            className="size-24 rounded-full object-cover border-2 border-slate-100 shadow-xs"
+                            className="size-24 rounded-full object-cover border border-slate-200"
                         />
                     ) : (
-                        <div className="size-24 rounded-full bg-slate-900 text-white flex items-center justify-center text-2xl font-bold tracking-wider">
+                        <div className="size-24 rounded-full bg-primary/10 text-primary flex items-center justify-center text-2xl font-bold tracking-wider">
                             {initials}
                         </div>
                     )}
@@ -99,7 +99,7 @@ function ProfileSidebar() {
                         type="button"
                         disabled={uploadingAvatar}
                         onClick={() => avatarInputRef.current?.click()}
-                        className="absolute bottom-0 right-0 size-8 rounded-full bg-primary text-white flex items-center justify-center shadow-md hover:bg-primary-dull transition-colors cursor-pointer disabled:opacity-50"
+                        className="absolute bottom-0 right-0 size-8 rounded-full bg-primary text-white border-2 border-white flex items-center justify-center hover:bg-primary-dull transition-colors cursor-pointer disabled:opacity-50"
                         title="Change profile photo"
                     >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
@@ -121,7 +121,7 @@ function ProfileSidebar() {
                 )}
 
                 <h2 className="text-lg font-bold text-slate-900 mt-4">{user.name}</h2>
-                <p className="text-xs text-slate-400 mt-0.5">{user.email}</p>
+                <p className="text-xs text-slate-500 mt-0.5">{user.email}</p>
 
                 <span className={`mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${badge.classes}`}>
                     <span className={`size-1.5 rounded-full ${badge.dot}`}></span>
@@ -145,8 +145,8 @@ function ProfileSidebar() {
                     />
                 </div>
                 {completionStats.missing.length > 0 ? (
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
-                        Missing: <span className="text-slate-600 font-medium">{completionStats.missing.join(', ')}</span>
+                    <p className="text-[11px] text-slate-500 leading-relaxed">
+                        Missing: <span className="text-slate-700 font-medium">{completionStats.missing.join(', ')}</span>
                     </p>
                 ) : (
                     <p className="text-[11px] text-emerald-600 font-medium">
@@ -156,7 +156,7 @@ function ProfileSidebar() {
             </div>
 
             {statusKey === 'rejected' && user.verificationNote && (
-                <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-100 text-xs text-rose-700 space-y-1">
+                <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200/80 text-xs text-rose-700 space-y-1">
                     <p className="font-bold">Admin Note:</p>
                     <p>{user.verificationNote}</p>
                 </div>

@@ -44,7 +44,7 @@ import hero_background_desktop from "./hero_background_desktop.png"
 import hero_background_tablet from "./hero_background_tablet.png"
 import hero_background_phone from "./hero_background_phone.png"
 
-export const cityList = ['Sarajevo', 'Zenica', 'Mostar', 'Banja Luka']
+export const cityList = ['Sarajevo', 'Zenica', 'Mostar', 'Banja Luka', 'Tuzla']
 
 export const assets = {
     logo,

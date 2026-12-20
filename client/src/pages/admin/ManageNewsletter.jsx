@@ -39,9 +39,11 @@ function ManageNewsletter() {
 
     const stats = useMemo(() => {
         const total = subscribers.length;
-        const active = subscribers.filter(s => s.isActive).length;
-        const inactive = total - active;
-        return { total, active, inactive };
+        let active = 0;
+        for (const s of subscribers) {
+            if (s.isActive) active++;
+        }
+        return { total, active, inactive: total - active };
     }, [subscribers]);
 
     const filterTabs = useMemo(() => [
@@ -51,24 +53,19 @@ function ManageNewsletter() {
     ], [stats]);
 
     const filteredSubscribers = useMemo(() => {
+        const q = search.trim().toLowerCase();
         return subscribers.filter(s => {
-            const matchesSearch =
-                !search.trim() ||
-                s.email?.toLowerCase().includes(search.toLowerCase());
-
-            if (!matchesSearch) return false;
+            if (q && !s.email?.toLowerCase().includes(q)) return false;
             if (filterStatus === 'Active') return s.isActive;
             if (filterStatus === 'Unsubscribed') return !s.isActive;
             return true;
         });
     }, [subscribers, search, filterStatus]);
 
-    // Reset to page 1 when the search query or filter tab changes
     useEffect(() => {
         setCurrentPage(1);
     }, [search, filterStatus]);
 
-    // Go back to the previous page if the only remaining item on the last page is deleted
     useEffect(() => {
         const totalPages = Math.max(1, Math.ceil(filteredSubscribers.length / ITEMS_PER_PAGE));
         if (currentPage > totalPages) {
@@ -89,7 +86,9 @@ function ManageNewsletter() {
             const { data } = await axios.patch(`/api/Newsletter/${subscriber.id}/toggle-status`);
             if (data.success || data.Success) {
                 toast.success(data.message || 'Subscriber status updated.');
-                await fetchSubscribers();
+                setSubscribers(prev =>
+                    prev.map(s => (s.id === subscriber.id ? { ...s, isActive: !s.isActive } : s))
+                );
             } else {
                 toast.error(data.message || 'Failed to update status.');
             }
@@ -108,7 +107,7 @@ function ManageNewsletter() {
             const { data } = await axios.delete(`/api/Newsletter/${subscriber.id}`);
             if (data.success || data.Success) {
                 toast.success(data.message || 'Subscriber deleted.');
-                await fetchSubscribers();
+                setSubscribers(prev => prev.filter(s => s.id !== subscriber.id));
             } else {
                 toast.error(data.message || 'Failed to delete subscriber.');
             }
@@ -152,45 +151,46 @@ function ManageNewsletter() {
             s.subscribedAt ? String(s.subscribedAt).replace('T', ' ').slice(0, 19) : ''
         ]);
 
-        const csvContent =
-            'data:text/csv;charset=utf-8,' +
-            [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+        const csvString = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+        const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
 
-        const encodedUri = encodeURI(csvContent);
         const link = document.createElement('a');
-        link.setAttribute('href', encodedUri);
-        link.setAttribute('download', `urbanride_newsletter_${new Date().toISOString().slice(0, 10)}.csv`);
+        link.href = url;
+        link.download = `urbanride_newsletter_${new Date().toISOString().slice(0, 10)}.csv`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
         toast.success('CSV exported successfully.');
     };
 
     return (
-        <div className="p-6 md:p-10 w-full max-w-7xl space-y-8 text-sm">
+        <div className="px-4 sm:px-6 md:px-10 py-8 md:py-10 w-full max-w-7xl mx-auto space-y-6 text-sm">
             {/* Header + quick actions */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold text-slate-950 tracking-tight">
                         Newsletter Subscribers
                     </h1>
-                    <p className="text-xs text-slate-400 mt-1">
+                    <p className="text-xs text-slate-500 mt-1">
                         Manage mailing list subscriptions, clean up inactive records, and export active recipients.
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
                     <button
                         type="button"
                         onClick={handleCopyActiveEmails}
-                        className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+                        className="px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-semibold transition-colors cursor-pointer"
                     >
                         Copy Active Emails ({stats.active})
                     </button>
                     <button
                         type="button"
                         onClick={handleExportCsv}
-                        className="px-4 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+                        className="px-3.5 py-2 rounded-lg bg-primary hover:bg-primary-dull text-white text-xs font-semibold transition-colors cursor-pointer"
                     >
                         Export CSV
                     </button>
@@ -199,25 +199,19 @@ function ManageNewsletter() {
 
             {/* Statistics (KPI cards) */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        Total Records
-                    </p>
-                    <p className="text-2xl font-extrabold text-slate-950 mt-1">{stats.total}</p>
+                <div className="bg-white border border-slate-200/80 rounded-xl p-5">
+                    <p className="text-xs font-medium text-slate-500">Total Records</p>
+                    <p className="text-2xl font-bold text-slate-900 mt-1">{loading ? '—' : stats.total}</p>
                 </div>
 
-                <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-600">
-                        Active Subscribers
-                    </p>
-                    <p className="text-2xl font-extrabold text-slate-950 mt-1">{stats.active}</p>
+                <div className="bg-white border border-slate-200/80 rounded-xl p-5">
+                    <p className="text-xs font-medium text-emerald-600">Active Subscribers</p>
+                    <p className="text-2xl font-bold text-slate-900 mt-1">{loading ? '—' : stats.active}</p>
                 </div>
 
-                <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        Unsubscribed
-                    </p>
-                    <p className="text-2xl font-extrabold text-slate-950 mt-1">{stats.inactive}</p>
+                <div className="bg-white border border-slate-200/80 rounded-xl p-5">
+                    <p className="text-xs font-medium text-slate-500">Unsubscribed</p>
+                    <p className="text-2xl font-bold text-slate-900 mt-1">{loading ? '—' : stats.inactive}</p>
                 </div>
             </div>
 
@@ -234,12 +228,12 @@ function ManageNewsletter() {
                     placeholder="Search by email address..."
                     value={search}
                     onChange={e => setSearch(e.target.value)}
-                    className="border border-slate-200 focus:border-slate-900 outline-none px-4 py-2 rounded-xl text-xs w-full md:w-72 bg-white"
+                    className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2 rounded-lg text-xs w-full md:w-72 bg-white transition-colors"
                 />
             </div>
 
             {/* Subscribers table */}
-            <div className="bg-white border border-slate-100 rounded-2xl shadow-xs overflow-hidden">
+            <div className="bg-white border border-slate-200/80 rounded-xl overflow-hidden">
                 {loading ? (
                     <div className="p-12 text-center text-slate-400 text-xs font-medium">
                         Loading subscribers...
@@ -252,7 +246,7 @@ function ManageNewsletter() {
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                             <thead>
-                            <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-400 font-bold">
+                            <tr className="border-b border-slate-200/70 bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
                                 <th className="py-3.5 px-5">Email Address</th>
                                 <th className="py-3.5 px-4">Subscribed Date</th>
                                 <th className="py-3.5 px-4">Status</th>
@@ -265,21 +259,21 @@ function ManageNewsletter() {
 
                                 return (
                                     <tr key={sub.id} className="hover:bg-slate-50/60 transition-colors">
-                                        <td className="py-4 px-5 font-semibold text-slate-900">
+                                        <td className="py-3.5 px-5 font-semibold text-slate-900">
                                             {sub.email}
                                         </td>
 
-                                        <td className="py-4 px-4 text-slate-500">
+                                        <td className="py-3.5 px-4 text-slate-500">
                                             {sub.subscribedAt
                                                 ? String(sub.subscribedAt).replace('T', ' ').slice(0, 16)
                                                 : '—'}
                                         </td>
 
-                                        <td className="py-4 px-4">
+                                        <td className="py-3.5 px-4">
                                             <span
-                                                className={`px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider border ${
+                                                className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide border ${
                                                     sub.isActive
-                                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200/70'
                                                         : 'bg-slate-100 text-slate-600 border-slate-200'
                                                 }`}
                                             >
@@ -287,15 +281,15 @@ function ManageNewsletter() {
                                             </span>
                                         </td>
 
-                                        <td className="py-4 px-5 text-right whitespace-nowrap space-x-2">
+                                        <td className="py-3.5 px-5 text-right whitespace-nowrap space-x-2">
                                             <button
                                                 type="button"
                                                 disabled={isBusy}
                                                 onClick={() => handleToggleStatus(sub)}
                                                 className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer disabled:opacity-50 border ${
                                                     sub.isActive
-                                                        ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
-                                                        : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
+                                                        ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200/70'
+                                                        : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200/70'
                                                 }`}
                                             >
                                                 {sub.isActive ? 'Deactivate' : 'Activate'}
@@ -306,7 +300,7 @@ function ManageNewsletter() {
                                                     type="button"
                                                     disabled={isBusy}
                                                     onClick={() => handleDelete(sub)}
-                                                    className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                                                    className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/70 font-semibold transition-colors cursor-pointer disabled:opacity-50"
                                                 >
                                                     Delete
                                                 </button>

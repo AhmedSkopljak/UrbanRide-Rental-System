@@ -26,7 +26,7 @@ function StarRating({ value, interactive = false, onChange, size = 'w-4 h-4' }) 
                         onClick={() => interactive && onChange?.(star)}
                         onMouseEnter={() => interactive && setHovered(star)}
                         onMouseLeave={() => interactive && setHovered(0)}
-                        className={interactive ? 'cursor-pointer transition-transform hover:scale-110 p-0.5' : 'cursor-default'}
+                        className={interactive ? 'cursor-pointer p-0.5' : 'cursor-default'}
                         aria-label={`${star} stars`}
                     >
                         <svg
@@ -150,15 +150,15 @@ function CarReviewsSection({ carId }) {
     };
 
     return (
-        <section className="pt-10 border-t border-slate-100 space-y-8">
+        <section className="pt-8 border-t border-slate-100 space-y-6">
             <div className="flex flex-wrap items-baseline justify-between gap-4">
                 <div className="flex items-center gap-3">
-                    <h2 className="text-xl font-semibold text-slate-950 tracking-tight">
+                    <h2 className="text-lg font-bold text-slate-900 tracking-tight">
                         Reviews
                     </h2>
                     {totalReviews > 0 && (
                         <div className="flex items-center gap-1.5 text-sm text-slate-600">
-                            <span className="font-semibold text-slate-950">{averageRating.toFixed(1)}</span>
+                            <span className="font-semibold text-slate-900">{averageRating.toFixed(1)}</span>
                             <StarRating value={Math.round(averageRating)} size="w-3.5 h-3.5" />
                             <span className="text-slate-400">· {totalReviews} {totalReviews === 1 ? 'review' : 'reviews'}</span>
                         </div>
@@ -175,10 +175,10 @@ function CarReviewsSection({ carId }) {
             {token && eligibility.canReview && (
                 <form
                     onSubmit={handleSubmit}
-                    className="rounded-2xl border border-slate-200/80 bg-white p-5 space-y-4 shadow-2xs"
+                    className="rounded-xl border border-slate-200/80 bg-white p-5 space-y-3.5"
                 >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-sm font-medium text-slate-900">
+                        <span className="text-sm font-semibold text-slate-900">
                             Leave a review for your trip
                         </span>
                         <StarRating value={rating} interactive onChange={setRating} size="w-5 h-5" />
@@ -192,7 +192,7 @@ function CarReviewsSection({ carId }) {
                         value={comment}
                         onChange={(e) => setComment(e.target.value)}
                         placeholder="Share a few words about the car, comfort, or pickup experience..."
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50/40 focus:bg-white focus:border-slate-900 outline-none p-3.5 text-sm text-slate-800 placeholder-slate-400 transition-colors resize-none"
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-slate-400 outline-none p-3 text-sm text-slate-800 placeholder-slate-400 transition-colors resize-none"
                     />
 
                     <div className="flex items-center justify-between">
@@ -202,7 +202,7 @@ function CarReviewsSection({ carId }) {
                         <button
                             type="submit"
                             disabled={submitting}
-                            className="px-4 py-2 bg-slate-950 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+                            className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
                         >
                             {submitting ? 'Posting...' : 'Post review'}
                         </button>
@@ -223,24 +223,26 @@ function CarReviewsSection({ carId }) {
                         const canDelete = isAdmin || (user && Number(user.id) === Number(rev.userId));
 
                         return (
-                            <article key={rev.id} className="py-5 first:pt-0 last:pb-0 space-y-2.5">
+                            <article key={rev.id} className="py-5 first:pt-0 last:pb-0 space-y-2">
                                 <div className="flex items-center justify-between gap-3">
                                     <div className="flex items-center gap-3">
                                         {rev.userImage ? (
                                             <img
                                                 src={rev.userImage}
                                                 alt={rev.userName}
-                                                className="size-9 rounded-full object-cover ring-1 ring-slate-200/70"
+                                                loading="lazy"
+                                                decoding="async"
+                                                className="size-9 rounded-full object-cover border border-slate-200 shrink-0"
                                             />
                                         ) : (
-                                            <div className="size-9 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold flex items-center justify-center">
+                                            <div className="size-9 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold flex items-center justify-center shrink-0">
                                                 {initials}
                                             </div>
                                         )}
 
                                         <div>
                                             <div className="flex items-center gap-2">
-                                                <span className="text-sm font-medium text-slate-900">
+                                                <span className="text-sm font-semibold text-slate-900">
                                                     {rev.userName}
                                                 </span>
                                                 <span className="text-[11px] text-emerald-600 font-medium">

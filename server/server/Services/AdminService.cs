@@ -30,6 +30,16 @@ public class AdminService : IAdminService
 
             string imageUrl = await _imageService.UploadImageAsync(dto.Image);
 
+            var galleryUrls = new List<string>();
+            if (dto.GalleryImages is { Count: > 0 })
+            {
+                foreach (var file in dto.GalleryImages.Where(f => f != null && f.Length > 0).Take(4))
+                {
+                    string uploadedUrl = await _imageService.UploadImageAsync(file);
+                    galleryUrls.Add(uploadedUrl);
+                }
+            }
+
             var cleanFeatures = dto.Features?
                 .Where(f => !string.IsNullOrWhiteSpace(f))
                 .Select(f => f.Trim())
@@ -52,6 +62,7 @@ public class AdminService : IAdminService
                 Description = dto.Description,
                 FeaturesRaw = cleanFeatures is { Count: > 0 } ? string.Join(",", cleanFeatures) : null,
                 Image = imageUrl,
+                GalleryImagesRaw = galleryUrls.Count > 0 ? string.Join(",", galleryUrls) : null,
                 IsAvailable = true
             };
 
@@ -231,6 +242,24 @@ public class AdminService : IAdminService
             {
                 car.Image = await _imageService.UploadImageAsync(carDto.Image);
             }
+
+            var updatedGallery = (carDto.ExistingGalleryImages ?? new List<string>())
+                .Where(url => !string.IsNullOrWhiteSpace(url))
+                .Select(url => url.Trim())
+                .Distinct()
+                .ToList();
+
+            if (carDto.GalleryImages is { Count: > 0 })
+            {
+                int remainingSlots = Math.Max(0, 4 - updatedGallery.Count);
+                foreach (var file in carDto.GalleryImages.Where(f => f != null && f.Length > 0).Take(remainingSlots))
+                {
+                    string uploadedUrl = await _imageService.UploadImageAsync(file);
+                    updatedGallery.Add(uploadedUrl);
+                }
+            }
+
+            car.GalleryImagesRaw = updatedGallery.Count > 0 ? string.Join(",", updatedGallery) : null;
 
             var cleanFeatures = carDto.Features?
                 .Where(f => !string.IsNullOrWhiteSpace(f))
