@@ -6,8 +6,7 @@ const toDateInput = (val) => (val ? String(val).split('T')[0] : '');
 
 function DriverLicenseTab() {
     const { user, token, axios, fetchUser } = useAppContext();
-    const [savingInfo, setSavingInfo] = useState(false);
-    const [uploadingDoc, setUploadingDoc] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const licenseInputRef = useRef(null);
 
     const [licenseNumber, setLicenseNumber] = useState('');
@@ -15,19 +14,64 @@ function DriverLicenseTab() {
     const [licenseFile, setLicenseFile] = useState(null);
     const [licensePreview, setLicensePreview] = useState('');
 
+    // Sync text inputs only when user object updates
     useEffect(() => {
         if (!user) return;
         setLicenseNumber(user.driverLicenseNumber || '');
         setExpiryDate(toDateInput(user.licenseExpiryDate));
-        setLicensePreview(user.driverLicenseImageUrl || '');
     }, [user]);
 
-    const handleSaveInfo = async (e) => {
-        e.preventDefault();
-        if (savingInfo) return;
+    // Manage document preview independently with safe URL cleanup
+    useEffect(() => {
+        if (licenseFile) {
+            const url = URL.createObjectURL(licenseFile);
+            setLicensePreview(url);
+            return () => URL.revokeObjectURL(url);
+        }
+        setLicensePreview(user?.driverLicenseImageUrl || '');
+    }, [licenseFile, user?.driverLicenseImageUrl]);
 
+    const handleFileSelect = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+        const maxFileSize = 5 * 1024 * 1024;
+
+        if (!allowedTypes.includes(file.type.toLowerCase())) {
+            toast.error('Only JPG, PNG, and WEBP image formats are allowed.');
+            return;
+        }
+        if (file.size > maxFileSize) {
+            toast.error('Image size cannot exceed 5MB.');
+            return;
+        }
+
+        setLicenseFile(file);
+        e.target.value = '';
+    };
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (isSubmitting) return;
+
+        const trimmedNumber = licenseNumber.trim();
+        if (!trimmedNumber) {
+            toast.error("Please enter your driver's license number.");
+            return;
+        }
+        if (!expiryDate) {
+            toast.error('Please select the license expiry date.');
+            return;
+        }
+        if (!licenseFile && !user?.driverLicenseImageUrl) {
+            toast.error("Please upload a photo of your driver's license.");
+            return;
+        }
+
+        setIsSubmitting(true);
         try {
-            setSavingInfo(true);
+            // 1. Always save license info first
             const payload = {
                 name: user.name,
                 phoneNumber: user.phoneNumber || null,
@@ -35,102 +79,90 @@ function DriverLicenseTab() {
                 address: user.address || null,
                 city: user.city || null,
                 country: user.country || null,
-                driverLicenseNumber: licenseNumber.trim() || null,
-                licenseExpiryDate: expiryDate || null
+                driverLicenseNumber: trimmedNumber,
+                licenseExpiryDate: expiryDate
             };
 
-            const { data } = await axios.put('/api/User/update-profile', payload);
+            const { data: profileData } = await axios.put('/api/User/update-profile', payload);
 
-            if (data.success || data.Success) {
-                toast.success(data.message || data.Message || 'License info saved!');
-                await fetchUser(token);
-            } else {
-                toast.error(data.message || data.Message || 'Failed to save license info.');
+            if (!(profileData.success || profileData.Success)) {
+                toast.error(profileData.message || profileData.Message || 'Failed to save license info.');
+                return;
             }
-        } catch (error) {
-            toast.error(error.response?.data?.message || error.response?.data?.Message || 'Error saving license info.');
-        } finally {
-            setSavingInfo(false);
-        }
-    };
 
-    const handleDocumentUpload = async (e) => {
-        e.preventDefault();
-        if (!licenseFile) {
-            toast.error("Please select a photo of your driver's license first.");
-            return;
-        }
-        if (uploadingDoc) return;
+            // 2. If a new document photo was selected, upload it right after
+            if (licenseFile) {
+                const formData = new FormData();
+                formData.append('licenseImage', licenseFile);
 
-        try {
-            setUploadingDoc(true);
-            const formData = new FormData();
-            formData.append('licenseImage', licenseFile);
+                const { data: uploadData } = await axios.post('/api/User/upload-license', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' }
+                });
 
-            const { data } = await axios.post('/api/User/upload-license', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' }
-            });
+                if (!(uploadData.success || uploadData.Success)) {
+                    toast.error(uploadData.message || uploadData.Message || 'License info saved, but photo upload failed.');
+                    await fetchUser(token);
+                    return;
+                }
 
-            if (data.success || data.Success) {
-                toast.success(data.message || data.Message || 'License uploaded for verification!');
                 setLicenseFile(null);
-                await fetchUser(token);
-            } else {
-                toast.error(data.message || data.Message || 'Failed to upload license.');
             }
+
+            // 3. Refresh user once both steps succeed
+            await fetchUser(token);
+            toast.success(
+                licenseFile
+                    ? 'License details and photo submitted for verification!'
+                    : 'License information saved!'
+            );
         } catch (error) {
-            toast.error(error.response?.data?.message || error.response?.data?.Message || 'Error uploading license.');
+            toast.error(
+                error.response?.data?.message ||
+                error.response?.data?.Message ||
+                'An error occurred while saving your license details.'
+            );
         } finally {
-            setUploadingDoc(false);
+            setIsSubmitting(false);
         }
     };
+
+    const hasChanges =
+        licenseFile !== null ||
+        licenseNumber.trim() !== (user?.driverLicenseNumber || '') ||
+        expiryDate !== toDateInput(user?.licenseExpiryDate);
 
     return (
-        <div className="p-6 sm:p-8 space-y-8 text-sm">
-            <form onSubmit={handleSaveInfo} className="space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <div className="flex flex-col gap-1.5">
-                        <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                            Driver's License Number *
-                        </label>
-                        <input
-                            type="text"
-                            placeholder="e.g. 04AB12345"
-                            value={licenseNumber}
-                            onChange={(e) => setLicenseNumber(e.target.value)}
-                            className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800 transition-colors"
-                        />
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                        <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                            License Expiry Date *
-                        </label>
-                        <input
-                            type="date"
-                            value={expiryDate}
-                            onChange={(e) => setExpiryDate(e.target.value)}
-                            className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800 transition-colors"
-                        />
-                    </div>
+        <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-6 text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div className="flex flex-col gap-1.5">
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        Driver's License Number *
+                    </label>
+                    <input
+                        type="text"
+                        placeholder="e.g. 04AB12345"
+                        value={licenseNumber}
+                        onChange={(e) => setLicenseNumber(e.target.value)}
+                        className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800 transition-colors"
+                    />
                 </div>
 
-                <div className="flex justify-end">
-                    <button
-                        type="submit"
-                        disabled={savingInfo}
-                        className="px-6 py-2.5 bg-primary hover:bg-primary-dull text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
-                    >
-                        {savingInfo ? 'Saving...' : 'Save License Info'}
-                    </button>
+                <div className="flex flex-col gap-1.5">
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        License Expiry Date *
+                    </label>
+                    <input
+                        type="date"
+                        value={expiryDate}
+                        onChange={(e) => setExpiryDate(e.target.value)}
+                        className="border border-slate-200 focus:border-primary outline-none px-3.5 py-2.5 rounded-xl text-slate-800 transition-colors"
+                    />
                 </div>
-            </form>
+            </div>
 
-            <hr className="border-slate-100" />
-
-            <form onSubmit={handleDocumentUpload} className="space-y-4">
+            <div className="space-y-2.5 pt-2">
                 <div>
-                    <h3 className="text-sm font-bold text-slate-900">Driver's License Document Photo</h3>
+                    <h3 className="text-sm font-bold text-slate-900">Driver's License Document Photo *</h3>
                     <p className="text-xs text-slate-500 mt-0.5">
                         Upload a clear photo of the front side of your valid driver's license for admin verification.
                     </p>
@@ -147,43 +179,43 @@ function DriverLicenseTab() {
                                 alt="Driver License Preview"
                                 className="max-h-52 mx-auto rounded-xl border border-slate-200 object-contain"
                             />
-                            <p className="text-xs text-primary font-semibold">Click to replace document image</p>
+                            <p className="text-xs text-primary font-semibold">
+                                {licenseFile ? `Selected: ${licenseFile.name} — click to change` : 'Click to replace document image'}
+                            </p>
                         </div>
                     ) : (
                         <div className="py-6 space-y-2">
                             <p className="text-xs font-semibold text-slate-700">Click to select driver's license photo</p>
-                            <p className="text-[11px] text-slate-400">PNG, JPG or WEBP (clear, readable text)</p>
+                            <p className="text-[11px] text-slate-400">JPG, PNG or WEBP (Max 5MB, clear readable text)</p>
                         </div>
                     )}
 
                     <input
                         ref={licenseInputRef}
                         type="file"
-                        accept="image/*"
-                        onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) {
-                                setLicenseFile(file);
-                                setLicensePreview(URL.createObjectURL(file));
-                            }
-                        }}
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleFileSelect}
                         className="hidden"
                     />
                 </div>
+            </div>
 
-                {licenseFile && (
-                    <div className="flex justify-end">
-                        <button
-                            type="submit"
-                            disabled={uploadingDoc}
-                            className="px-6 py-2.5 bg-primary hover:bg-primary-dull text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
-                        >
-                            {uploadingDoc ? 'Uploading Document...' : 'Submit License for Verification'}
-                        </button>
-                    </div>
-                )}
-            </form>
-        </div>
+            <div className="flex justify-end pt-2 border-t border-slate-100">
+                <button
+                    type="submit"
+                    disabled={isSubmitting || !hasChanges}
+                    className="px-6 py-2.5 bg-primary hover:bg-primary-dull text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    {isSubmitting
+                        ? licenseFile
+                            ? 'Saving & Uploading...'
+                            : 'Saving...'
+                        : licenseFile
+                            ? 'Save & Submit for Verification'
+                            : 'Save Changes'}
+                </button>
+            </div>
+        </form>
     );
 }
 

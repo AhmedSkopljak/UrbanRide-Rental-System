@@ -25,29 +25,27 @@ function CarDetails() {
 
     return (
         <div className="px-4 sm:px-6 md:px-16 lg:px-24 xl:px-32 py-8 max-w-7xl mx-auto">
+            {/* Clean Back Link above the grid */}
+            <button
+                type="button"
+                onClick={() => navigate('/cars')}
+                className="group mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-primary transition-colors cursor-pointer"
+            >
+                <svg
+                    className="w-4 h-4 transition-transform duration-150 group-hover:-translate-x-0.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2.2}
+                >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+                Back to all cars
+            </button>
+
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12 items-start">
                 <div className="lg:col-span-2 space-y-10">
-                    <div className="relative">
-                        <button
-                            type="button"
-                            onClick={() => navigate('/cars')}
-                            className="group absolute top-3.5 left-3.5 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/95 border border-slate-200/80 text-slate-900 hover:bg-white transition-colors cursor-pointer text-xs font-semibold"
-                        >
-                            <svg
-                                className="w-3.5 h-3.5 transition-transform duration-150 group-hover:-translate-x-0.5"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                strokeWidth={2.2}
-                            >
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-                            </svg>
-                            All Cars
-                        </button>
-
-                        <CarInfoSection car={car} />
-                    </div>
-
+                    <CarInfoSection car={car} />
                     <CarReviewsSection carId={car.id ?? id} />
                 </div>
 

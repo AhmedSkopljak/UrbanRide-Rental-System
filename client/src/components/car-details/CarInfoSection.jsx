@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { assets } from '../../assets/assets.js';
 
 const optimizeImage = (url, width = 1000) => {
@@ -21,22 +21,44 @@ function CarInfoSection({ car }) {
     }, [car.image, car.imageUrl, car.galleryImages]);
 
     const [activeIndex, setActiveIndex] = useState(0);
+    const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
-    // Reset active image when switching to a different car
+    // Reset state when switching to a different car
     useEffect(() => {
         setActiveIndex(0);
+        setIsLightboxOpen(false);
     }, [car.id, car._id]);
 
     const hasMultipleImages = images.length > 1;
     const activeImage = images[activeIndex] || images[0];
 
-    const handlePrev = () => {
+    const handlePrev = useCallback(() => {
         setActiveIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
-    };
+    }, [images.length]);
 
-    const handleNext = () => {
+    const handleNext = useCallback(() => {
         setActiveIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
-    };
+    }, [images.length]);
+
+    // Keyboard navigation & body scroll lock when lightbox is open
+    useEffect(() => {
+        if (!isLightboxOpen) return;
+
+        const originalOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') setIsLightboxOpen(false);
+            if (hasMultipleImages && e.key === 'ArrowLeft') handlePrev();
+            if (hasMultipleImages && e.key === 'ArrowRight') handleNext();
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.body.style.overflow = originalOverflow;
+            window.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [isLightboxOpen, hasMultipleImages, handlePrev, handleNext]);
 
     const specs = [
         { icon: assets.users_icon, label: 'Capacity', text: `${seats} Seats` },
@@ -49,13 +71,26 @@ function CarInfoSection({ car }) {
         <div className="space-y-7">
             {/* Image Gallery */}
             <div className="space-y-3">
-                <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-50 aspect-[16/10] sm:aspect-[16/9]">
+                <div className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-50 aspect-[16/10] sm:aspect-[16/9]">
                     <img
                         src={optimizeImage(activeImage, 1000)}
                         alt={`${car.brand} ${car.model} - Photo ${activeIndex + 1}`}
                         decoding="async"
-                        className="w-full h-full object-cover"
+                        onClick={() => setIsLightboxOpen(true)}
+                        className="w-full h-full object-cover cursor-zoom-in"
                     />
+
+                    {/* Fullscreen button */}
+                    <button
+                        type="button"
+                        onClick={() => setIsLightboxOpen(true)}
+                        aria-label="Open fullscreen gallery"
+                        className="absolute top-3 right-3 size-9 rounded-xl bg-slate-900/65 hover:bg-slate-900/85 text-white flex items-center justify-center cursor-pointer transition-colors"
+                    >
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                        </svg>
+                    </button>
 
                     {hasMultipleImages && (
                         <>
@@ -63,7 +98,7 @@ function CarInfoSection({ car }) {
                                 type="button"
                                 onClick={handlePrev}
                                 aria-label="Previous photo"
-                                className="absolute left-3 top-1/2 -translate-y-1/2 size-9 rounded-full bg-white/90 hover:bg-white border border-slate-200/80 text-slate-800 flex items-center justify-center cursor-pointer transition-colors"
+                                className="absolute left-3 top-1/2 -translate-y-1/2 size-9 rounded-xl bg-white/90 hover:bg-white border border-slate-200/80 text-slate-800 flex items-center justify-center cursor-pointer transition-colors"
                             >
                                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -73,7 +108,7 @@ function CarInfoSection({ car }) {
                                 type="button"
                                 onClick={handleNext}
                                 aria-label="Next photo"
-                                className="absolute right-3 top-1/2 -translate-y-1/2 size-9 rounded-full bg-white/90 hover:bg-white border border-slate-200/80 text-slate-800 flex items-center justify-center cursor-pointer transition-colors"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 size-9 rounded-xl bg-white/90 hover:bg-white border border-slate-200/80 text-slate-800 flex items-center justify-center cursor-pointer transition-colors"
                             >
                                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
@@ -196,6 +231,114 @@ function CarInfoSection({ car }) {
                     </div>
                 )}
             </div>
+
+            {/* Fullscreen Lightbox Modal */}
+            {isLightboxOpen && (
+                <div
+                    onClick={() => setIsLightboxOpen(false)}
+                    className="fixed inset-0 z-50 bg-slate-950/95 flex flex-col justify-between p-4 sm:p-6"
+                >
+                    {/* Top bar */}
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="flex items-center justify-between text-white shrink-0"
+                    >
+                        <div className="min-w-0">
+                            <p className="text-sm font-semibold truncate">
+                                {car.brand} {car.model}
+                            </p>
+                            {hasMultipleImages && (
+                                <p className="text-xs text-slate-400">
+                                    {activeIndex + 1} / {images.length}
+                                </p>
+                            )}
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => setIsLightboxOpen(false)}
+                            aria-label="Close fullscreen gallery"
+                            className="size-10 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer transition-colors"
+                        >
+                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    {/* Main image area */}
+                    <div className="relative flex-1 flex items-center justify-center my-4 min-h-0">
+                        <img
+                            src={optimizeImage(activeImage, 1600)}
+                            alt={`${car.brand} ${car.model} - Fullscreen ${activeIndex + 1}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="max-h-full max-w-full object-contain rounded-lg select-none"
+                        />
+
+                        {hasMultipleImages && (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handlePrev();
+                                    }}
+                                    aria-label="Previous photo"
+                                    className="absolute left-0 sm:left-4 top-1/2 -translate-y-1/2 size-11 rounded-xl bg-white/10 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer transition-colors"
+                                >
+                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                                    </svg>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleNext();
+                                    }}
+                                    aria-label="Next photo"
+                                    className="absolute right-0 sm:right-4 top-1/2 -translate-y-1/2 size-11 rounded-xl bg-white/10 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer transition-colors"
+                                >
+                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                                    </svg>
+                                </button>
+                            </>
+                        )}
+                    </div>
+
+                    {/* Bottom thumbnails */}
+                    {hasMultipleImages && (
+                        <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="flex items-center justify-center gap-2 overflow-x-auto pb-1 shrink-0"
+                        >
+                            {images.map((url, idx) => {
+                                const isActive = idx === activeIndex;
+                                return (
+                                    <button
+                                        key={`lb-${url}-${idx}`}
+                                        type="button"
+                                        onClick={() => setActiveIndex(idx)}
+                                        aria-label={`View photo ${idx + 1}`}
+                                        className={`w-16 sm:w-20 aspect-[16/10] rounded-lg overflow-hidden shrink-0 border-2 transition-opacity cursor-pointer ${
+                                            isActive
+                                                ? 'border-primary opacity-100'
+                                                : 'border-transparent opacity-50 hover:opacity-90'
+                                        }`}
+                                    >
+                                        <img
+                                            src={optimizeImage(url, 200)}
+                                            alt={`Thumbnail ${idx + 1}`}
+                                            className="w-full h-full object-cover"
+                                        />
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
+            )}
         </div>
     );
 }
