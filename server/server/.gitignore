@@ -6,10 +6,16 @@ appsettings.*.json
 # Ali dozvoljavamo šablon bez tajni da ostali developeri znaju strukturu
 !appsettings.Example.json
 
+## --- BUILD / PUBLISH ARTIFACTS ---
+publish/
+server/publish/
+api.zip
+*.zip
+
 ## --- NET / VISUAL STUDIO TEMPORARY FILES ---
 [Bb]in/
-[Ob]j/
-[Lg]og/
+[Oo]bj/
+[Ll]og/
 [Ll]ogs/
 .vs/
 .vscode/

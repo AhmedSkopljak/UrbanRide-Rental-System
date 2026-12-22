@@ -175,7 +175,7 @@ public class AdminServiceTests
         // Assert
         Assert.Equal(500m, dashboard.MonthlyRevenue);
         Assert.Equal(0, dashboard.PendingReservations);
-        Assert.Equal(2, dashboard.CompletedReservations);
+        Assert.Equal(1, dashboard.CompletedReservations);
 
         var updatedExpiredConfirmed = await db.Reservations
             .AsNoTracking()

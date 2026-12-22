@@ -96,12 +96,16 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
-// 6. Middleware Pipeline
-if (app.Environment.IsDevelopment())
+// Automatske EF Core migracije pri pokretanju
+using (var scope = app.Services.CreateScope())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
 }
+
+// 6. Middleware Pipeline
+app.UseSwagger();
+app.UseSwaggerUI();
 
 app.MapGet("/", () => "Server is running");
 
