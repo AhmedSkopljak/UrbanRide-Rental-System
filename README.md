@@ -8,6 +8,8 @@
 
 UrbanRide is a full-stack car rental web application. Customers can find an available vehicle and book it online, while administrators manage the fleet, reservations and drivers from a separate admin panel.
 
+**Live Demo:** [urban-ride-rental-system.vercel.app](https://urban-ride-rental-system.vercel.app)
+
 ## How It Works
 
 1. A customer creates an account and fills in their driver profile, including a photo of their driver's license.
