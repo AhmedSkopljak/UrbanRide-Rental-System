@@ -25,3 +25,7 @@ appsettings.Development.json
 
 # --- Ostalo ---
 .env
+publish/
+server/publish/
+api.zip
+*.zip
