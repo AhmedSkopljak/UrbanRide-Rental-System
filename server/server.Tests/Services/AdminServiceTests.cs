@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using server.DTOs;
 using server.Interfaces;
@@ -187,5 +188,145 @@ public class AdminServiceTests
 
         Assert.Equal(ReservationStatus.Completed, updatedExpiredConfirmed.Status);
         Assert.Equal(ReservationStatus.Cancelled, updatedExpiredPending.Status);
+    }
+
+    [Fact]
+    public async Task AddCar_ShouldFail_WhenYearIsOutOfAllowedRange()
+    {
+        // Arrange
+        await using var db = TestDbFactory.CreateFreshDbContext();
+        var (admin, _, _) = await TestDataSeeder.SeedBasicDataAsync(db);
+        var imageMock = new Mock<IImageService>();
+        var adminService = new AdminService(db, imageMock.Object);
+
+        var dto = new CreateCarDto
+        {
+            Brand = "Test",
+            Model = "OldTimer",
+            Year = 1985,
+            Category = "Sedan",
+            SeatingCapacity = 5,
+            FuelType = "Petrol",
+            Transmission = "Manual",
+            PricePerDay = 50m,
+            Location = "Sarajevo",
+            Description = "Too old"
+        };
+
+        // Act
+        var result = await adminService.AddCarAsync(dto, admin.Id);
+
+        // Assert
+        Assert.False(result.Success);
+        Assert.Null(result.car);
+        imageMock.Verify(
+            i => i.UploadImageAsync(It.IsAny<IFormFile>(), It.IsAny<string>(), It.IsAny<bool>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task AddCar_ShouldClampDiscount_AndCleanDuplicateFeatures()
+    {
+        // Arrange
+        await using var db = TestDbFactory.CreateFreshDbContext();
+        var (admin, _, _) = await TestDataSeeder.SeedBasicDataAsync(db);
+        var imageMock = new Mock<IImageService>();
+        imageMock.Setup(
+            i => i.UploadImageAsync(It.IsAny<IFormFile>(), It.IsAny<string>(), It.IsAny<bool>()))
+            .ReturnsAsync("https://cdn.example.com/car.jpg");
+
+        var adminService = new AdminService(db, imageMock.Object);
+
+        var dto = new CreateCarDto
+        {
+            Brand = "Audi",
+            Model = "A6",
+            Year = DateTime.UtcNow.Year,
+            Category = "Sedan",
+            SeatingCapacity = 5,
+            FuelType = "Diesel",
+            Transmission = "Automatic",
+            PricePerDay = 120m,
+            DiscountPercentage = 150, // treba biti clampano na 90
+            Location = "Sarajevo",
+            Description = "Clean features test",
+            Features = new List<string> { "  GPS  ", "Bluetooth", "GPS", "   ", "" }
+        };
+
+        // Act
+        var result = await adminService.AddCarAsync(dto, admin.Id);
+
+        // Assert
+        Assert.True(result.Success);
+        Assert.NotNull(result.car);
+        Assert.Equal(90, result.car!.DiscountPercentage);
+        Assert.Equal("GPS,Bluetooth", result.car.FeaturesRaw);
+    }
+
+    [Fact]
+    public async Task DeleteCar_ShouldHardDelete_WhenCarHasNoReservations()
+    {
+        // Arrange
+        await using var db = TestDbFactory.CreateFreshDbContext();
+        var (_, _, car) = await TestDataSeeder.SeedBasicDataAsync(db);
+        var imageMock = new Mock<IImageService>();
+        var adminService = new AdminService(db, imageMock.Object);
+
+        // Act
+        var result = await adminService.DeleteCarAsync(car.Id);
+
+        // Assert
+        Assert.True(result.Success);
+        var deletedCar = await db.Cars.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.Id == car.Id);
+        Assert.Null(deletedCar);
+    }
+
+    [Fact]
+    public async Task ToggleCarAvailability_ShouldFlipStatus_WhenCarExists()
+    {
+        // Arrange
+        await using var db = TestDbFactory.CreateFreshDbContext();
+        var (_, _, car) = await TestDataSeeder.SeedBasicDataAsync(db);
+        var imageMock = new Mock<IImageService>();
+        var adminService = new AdminService(db, imageMock.Object);
+
+        bool initialStatus = car.IsAvailable;
+
+        // Act
+        var result = await adminService.ToggleCarAvaliabilityAsync(car.Id);
+
+        // Assert
+        Assert.True(result.Success);
+        Assert.Equal(!initialStatus, result.newStatus);
+
+        var updatedCar = await db.Cars.FindAsync(car.Id);
+        Assert.Equal(!initialStatus, updatedCar!.IsAvailable);
+    }
+
+    [Fact]
+    public async Task VerifyDriver_ShouldClearVerificationNote_WhenApproved()
+    {
+        // Arrange
+        await using var db = TestDbFactory.CreateFreshDbContext();
+        var (_, driver, _) = await TestDataSeeder.SeedBasicDataAsync(db);
+        driver.VerificationStatus = DriverVerificationStatus.Rejected;
+        driver.VerificationNote = "Blurry photo";
+        await db.SaveChangesAsync();
+
+        var imageMock = new Mock<IImageService>();
+        var adminService = new AdminService(db, imageMock.Object);
+
+        // Act
+        var result = await adminService.VerifyDriverAsync(driver.Id, new VerifyDriverDto
+        {
+            Status = DriverVerificationStatus.Verified,
+            Note = "Ignored note on approval"
+        });
+
+        // Assert
+        Assert.True(result.Success);
+        var updatedDriver = await db.Users.FindAsync(driver.Id);
+        Assert.Equal(DriverVerificationStatus.Verified, updatedDriver!.VerificationStatus);
+        Assert.Null(updatedDriver.VerificationNote);
     }
 }
